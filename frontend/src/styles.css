@@ -62,7 +62,8 @@ body{
   -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
 }
 a{ color:inherit; text-decoration:none; }
-.container{ max-width:1200px; margin:0 auto; padding:16px; }
+.container{ width:100%; max-width:none; margin:0; padding:0 clamp(16px,4vw,64px); min-width:0; }
+.container .container{ padding:0; }
 .admin-app-container{ width:100%; min-height:100vh; margin:0; padding:0; }
 
 /* ---------- UTILITIES ---------- */
@@ -88,7 +89,7 @@ a{ color:inherit; text-decoration:none; }
 .grid{ display:grid; gap:16px; }
 .grid-3{ grid-template-columns:repeat(3,1fr); }
 @media (max-width:1024px){ .grid-3{ grid-template-columns:repeat(2,1fr); } }
-@media (max-width:640px){ .grid-3{ grid-template-columns:1fr; } .container{ padding:12px; } .btn{ width:100%; } }
+@media (max-width:640px){ .grid-3{ grid-template-columns:1fr; } .btn{ width:100%; } }
 
 /* ---------- TABLES ---------- */
 .table-wrap{ overflow-x:auto; }
@@ -1375,5 +1376,21 @@ html[data-theme="dark"] .skeleton {
 .pwa-install-prompt .pwa-install-actions { display: flex; gap: 8px; }
 .pwa-install-prompt .btn { padding: 8px 14px; }
 .pwa-install-prompt .btn.ghost { background: transparent; }
+
+/* Wide page layouts with balanced, responsive side gutters. */
+.container #main { min-width:0; width:100%; }
+.container #main :is(.h-root,.cl-root,.ct-root,.gc-root,.guide-wrap,.guide-chapter,.policy-container) {
+  width:100%;
+  max-width:none;
+  margin-left:0;
+  margin-right:0;
+}
+.container #main :is(.h-root,.cl-root,.gc-root,.guide-wrap) {
+  padding-inline:0;
+}
+.container #main .policy-container { border-radius:12px; }
+@media(min-width:901px) {
+  .container #main .h-hero { grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); }
+}
 
 

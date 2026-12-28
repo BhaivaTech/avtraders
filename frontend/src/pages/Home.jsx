@@ -5,6 +5,7 @@ import { socket as sharedSocket } from "../lib/socket.js";
 import { CONTACT_PHONE, CONTACT_EMAIL, WHATSAPP_CHANNEL_URL, WHATSAPP_URL } from '../lib/config.js';
 import './Home.css';
 import HomeAnnouncements from '../components/HomeAnnouncements.jsx';
+import CinematicSeason from '../components/CinematicSeason.jsx';
 
 /* ─────────────────────────────────────────────
    Animation Hooks
@@ -16,6 +17,10 @@ function useScrollReveal(ref, { threshold = 0.18, once = true } = {}) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setIsVisible(true);
+      return;
+    }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -54,7 +59,11 @@ function useCountUp(target, duration = 1200, trigger = false) {
 
   useEffect(() => {
     if (!trigger || hasRun.current) return;
-    hasRun.current = true;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setDisplay(target);
+      hasRun.current = true;
+      return;
+    }
 
     const str = String(target);
     const match = str.match(/^(\d+)(.*)$/);
@@ -64,15 +73,18 @@ function useCountUp(target, duration = 1200, trigger = false) {
     const suffix = match[2] || "";
     const start = performance.now();
 
+    let frame;
     const tick = (now) => {
       const elapsed = now - start;
       const t = Math.min(elapsed / duration, 1);
       const eased = 1 - Math.pow(1 - t, 3);
       const current = Math.round(eased * num);
       setDisplay(current + suffix);
-      if (t < 1) requestAnimationFrame(tick);
+      if (t < 1) frame = requestAnimationFrame(tick);
+      else hasRun.current = true;
     };
-    requestAnimationFrame(tick);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [trigger, target, duration]);
 
   return display;
@@ -432,74 +444,6 @@ function WhatsAppChannelPopup() {
   );
 }
 
-/* ─────────────────────────────────────────────
-   CropGrowthSVG — scroll-driven plant animation
-───────────────────────────────────────────── */
-function CropGrowthSVG({ progress = 0 }) {
-  const VH = 400;
-  const stageReveal = (start, end) => {
-    const r = Math.max(0, Math.min(1, (progress - start) / (end - start)));
-    return VH * (1 - r);
-  };
-
-  return (
-    <svg viewBox={`0 0 300 ${VH}`} width="300" height={VH} aria-hidden="true" role="presentation" style={{ overflow: "visible" }}>
-      <defs>
-        <clipPath id="stage0"><rect x="0" y="0" width="300" height={VH} /></clipPath>
-        <clipPath id="stage1"><rect x="0" y={stageReveal(0.2, 0.4)} width="300" height={VH} /></clipPath>
-        <clipPath id="stage2"><rect x="0" y={stageReveal(0.4, 0.6)} width="300" height={VH} /></clipPath>
-        <clipPath id="stage3"><rect x="0" y={stageReveal(0.6, 0.8)} width="300" height={VH} /></clipPath>
-        <clipPath id="stage4"><rect x="0" y={stageReveal(0.8, 1.0)} width="300" height={VH} /></clipPath>
-      </defs>
-
-      {/* Stage 0 — Soil */}
-      <g clipPath="url(#stage0)">
-        <rect x="0" y={VH * 0.8} width="300" height={VH * 0.2} fill="#6B5030" />
-        <rect x="0" y={VH * 0.76} width="300" height={VH * 0.06} fill="#9C7A4A" rx="2" />
-        <ellipse cx="150" cy={VH * 0.78} rx="4" ry="3" fill="#EF9F27" />
-      </g>
-
-      {/* Stage 1 — Sprout */}
-      <g clipPath="url(#stage1)">
-        <rect x="148" y={VH * 0.78 - 60} width="4" height="60" rx="2" fill="#3B6D11" />
-        <path d={`M150,${VH * 0.78 - 55} Q140,${VH * 0.78 - 65} 148,${VH * 0.78 - 50}`} fill="#639922" />
-        <path d={`M150,${VH * 0.78 - 55} Q160,${VH * 0.78 - 65} 152,${VH * 0.78 - 50}`} fill="#639922" />
-      </g>
-
-      {/* Stage 2 — Young plant */}
-      <g clipPath="url(#stage2)">
-        <rect x="147" y={VH * 0.78 - 140} width="6" height="140" rx="3" fill="#4E7F18" />
-        <ellipse cx="135" cy={VH * 0.78 - 100} rx="18" ry="8" fill="#639922" transform={`rotate(-20 135 ${VH * 0.78 - 100})`} />
-        <ellipse cx="165" cy={VH * 0.78 - 110} rx="18" ry="8" fill="#97C459" transform={`rotate(20 165 ${VH * 0.78 - 110})`} />
-        <ellipse cx="130" cy={VH * 0.78 - 70} rx="16" ry="7" fill="#639922" transform={`rotate(-15 130 ${VH * 0.78 - 70})`} />
-        <ellipse cx="168" cy={VH * 0.78 - 80} rx="16" ry="7" fill="#97C459" transform={`rotate(15 168 ${VH * 0.78 - 80})`} />
-      </g>
-
-      {/* Stage 3 — Mature crop */}
-      <g clipPath="url(#stage3)" className="crop-sway">
-        <rect x="146" y={VH * 0.78 - 220} width="8" height="220" rx="4" fill="#3B6D11" />
-        {[[-40, -180, -25, 20, 8], [40, -190, 25, 20, 8], [-50, -150, -30, 22, 9], [48, -160, 28, 22, 9], [-35, -120, -20, 18, 7], [42, -130, 22, 18, 7]].map(([cx, cy, rot, rx, ry], i) => (
-          <ellipse key={i} cx={150 + cx} cy={VH * 0.78 + cy} rx={rx} ry={ry} fill={i % 2 === 0 ? "#4E7F18" : "#639922"} transform={`rotate(${rot} ${150 + cx} ${VH * 0.78 + cy})`} />
-        ))}
-        <ellipse cx="145" cy={VH * 0.78 - 220} rx="6" ry="10" fill="#FAC775" />
-        <ellipse cx="155" cy={VH * 0.78 - 218} rx="5" ry="9" fill="#FAC775" />
-      </g>
-
-      {/* Stage 4 — Golden harvest */}
-      <g clipPath="url(#stage4)" className="crop-sway">
-        <rect x="145" y={VH * 0.78 - 300} width="10" height="300" rx="5" fill="#2F5A0D" />
-        {[[-45, -260, -30, 24, 10], [50, -270, 28, 24, 10], [-55, -220, -35, 26, 11], [52, -230, 32, 26, 11], [-40, -180, -22, 20, 8], [44, -190, 24, 20, 8], [-30, -140, -18, 18, 7], [36, -150, 20, 18, 7]].map(([cx, cy, rot, rx, ry], i) => (
-          <ellipse key={i} cx={150 + cx} cy={VH * 0.78 + cy} rx={rx} ry={ry} fill={i < 4 ? "#3B6D11" : "#4E7F18"} transform={`rotate(${rot} ${150 + cx} ${VH * 0.78 + cy})`} />
-        ))}
-        <ellipse cx="140" cy={VH * 0.78 - 290} rx="8" ry="14" fill="#EF9F27" />
-        <ellipse cx="155" cy={VH * 0.78 - 285} rx="7" ry="12" fill="#FAC775" />
-        <ellipse cx="148" cy={VH * 0.78 - 295} rx="6" ry="11" fill="#EF9F27" />
-        <line x1="140" y1={VH * 0.78} x2="130" y2={VH * 0.8} stroke="#9C7A4A" strokeWidth="1.5" opacity="0.5" />
-        <line x1="160" y1={VH * 0.78} x2="170" y2={VH * 0.8} stroke="#9C7A4A" strokeWidth="1.5" opacity="0.5" />
-      </g>
-    </svg>
-  );
-}
 export default function Home() {
   const bannerImages = [
     "/banners/R4.png", "/banners/R1.jpg", "/banners/R2.png",
@@ -591,7 +535,6 @@ export default function Home() {
   const heroPanelRef = useRef(null);
   const trustGridRef = useRef(null);
   const svcGridRef = useRef(null);
-  const cropRef = useRef(null);
   const founderRef = useRef(null);
   const testimonialRef = useRef(null);
   const eduRef = useRef(null);
@@ -601,7 +544,6 @@ export default function Home() {
   const heroPanel = useScrollReveal(heroPanelRef, { threshold: 0.3 });
   const trustReveal = useScrollReveal(trustGridRef, { threshold: 0.15 });
   const svcReveal = useScrollReveal(svcGridRef, { threshold: 0.15 });
-  const cropReveal = useScrollReveal(cropRef, { threshold: 0.1 });
   const founderReveal = useScrollReveal(founderRef, { threshold: 0.2 });
   const testimonialReveal = useScrollReveal(testimonialRef, { threshold: 0.15 });
   const eduReveal = useScrollReveal(eduRef, { threshold: 0.15 });
@@ -615,30 +557,16 @@ export default function Home() {
   const topicCards = useStagger(eduReveal.isVisible, 4, 90);
   const footerCols = useStagger(footerReveal.isVisible, 4, 100);
 
-  const count30 = "30+";
-  const count6000 = "6000+";
-  const count200 = "200+";
-  const count90 = "90%";
+  const count30 = useCountUp("30+", 1000, heroPanel.isVisible);
+  const count6000 = useCountUp("6000+", 1300, heroPanel.isVisible);
+  const count200 = useCountUp("200+", 1100, heroPanel.isVisible);
+  const count90 = useCountUp("90%", 1200, heroPanel.isVisible);
 
   const [heroMounted, setHeroMounted] = useState(false);
   useEffect(() => { const t = setTimeout(() => setHeroMounted(true), 100); return () => clearTimeout(t); }, []);
 
   const [fabReady, setFabReady] = useState(false);
   useEffect(() => { const t = setTimeout(() => setFabReady(true), 1500); return () => clearTimeout(t); }, []);
-
-  const [cropProgress, setCropProgress] = useState(0);
-  useEffect(() => {
-    const el = cropRef.current;
-    if (!el) return;
-    const handle = () => {
-      const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight;
-      setCropProgress(Math.max(0, Math.min(1, (vh - rect.top) / (vh + rect.height))));
-    };
-    window.addEventListener("scroll", handle, { passive: true });
-    handle();
-    return () => window.removeEventListener("scroll", handle);
-  }, []);
 
   const heroWords = "Healthy plants, prosperous farmers.".split(" ");
 
@@ -1968,7 +1896,8 @@ export default function Home() {
         }
       `}</style>
 
-      <div className="h-root">
+      <CinematicSeason />
+      <div className="h-root" id="home-content">
         {/* WhatsApp Channel Popup */}
         <WhatsAppChannelPopup />
         <HomeAnnouncements items={announcements} loading={annLoading} error={annError} onRetry={loadAnnouncements} />
@@ -2186,31 +2115,9 @@ export default function Home() {
         </section>
 
         {/* ══════════════════════════════════════════════
-            CROP GROWTH SVG INTERLUDE
+            SCROLL STORYBOARD
         ══════════════════════════════════════════════ */}
-        <div className="crop-interlude" ref={cropRef} aria-label="How crops grow with expert guidance">
-          <div className="crop-interlude-inner">
-            <div className="crop-interlude-text">
-              <div className="h-eyebrow">
-                <IconLeaf />
-                Grown with science
-              </div>
-              <h2>Watch your farm <em>come alive</em></h2>
-              <p>
-                From a single seed to a golden harvest — AV Traders guides every
-                stage of your crop's journey with precision agronomy.
-              </p>
-              <ul className="crop-interlude-bullets">
-                <li><span><IconCheck /></span> Photo-based diagnosis catches problems early</li>
-                <li><span><IconCheck /></span> Genuine products protect without harming soil</li>
-                <li><span><IconCheck /></span> Training sessions empower farmers with knowledge</li>
-              </ul>
-            </div>
-            <div className="crop-svg-wrap">
-              <CropGrowthSVG progress={cropReveal.isVisible ? 1 : cropProgress} />
-            </div>
-          </div>
-        </div>
+
 
         {/* ══════════════════════════════════════════════
             FOUNDER

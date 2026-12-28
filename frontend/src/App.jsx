@@ -87,8 +87,9 @@ function ThemeEnforcer() {
     // there turns its transparent inputs black after a refresh.
     document.documentElement.setAttribute('data-theme', 'light');
     document.documentElement.style.colorScheme = 'light';
-    document.documentElement.style.background = '#f1f5f9';
-    document.body.style.background = '#f1f5f9';
+    const background = pathname.startsWith('/admin') ? '#f1f5f9' : '#f8faf4';
+    document.documentElement.style.background = background;
+    document.body.style.background = background;
   }, [pathname]);
   return null;
 }

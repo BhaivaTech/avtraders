@@ -623,7 +623,7 @@
     grid-template-columns: 1fr;
   }
 }
-/* A calmer homepage: readable content first, with motion reserved for controls. */
+/* Responsive layout foundations */
 .h-root.h-root .h-hero { padding: 3.5rem 0; gap: 3rem; }
 .h-root.h-root .h-section { padding: 3.5rem 0; }
 .h-root.h-root .h-hero-title { font-size: clamp(2.3rem, 4.5vw, 3.7rem); line-height: 1.12; letter-spacing: -.035em; }
@@ -635,13 +635,65 @@
 .h-root.h-root .h-contact-links { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin-top: 18px; }
 .h-root.h-root .h-contact-links a { display: inline-flex; align-items: center; gap: 7px; color: #526b58; font-size: 12px; font-weight: 600; text-decoration: none; padding: 5px 0; }
 .h-root.h-root .h-contact-links a:hover { color: #226343; text-decoration: underline; text-underline-offset: 4px; }
-.h-root.h-root [class*="anim-"] { animation: none; opacity: 1; transform: none; }
-.h-root.h-root .h-hero-pulse, .h-root.h-root .h-hero::before,
-.h-root.h-root .h-cta-banner::before, .h-root.h-root .h-cta-banner::after,
-.h-root.h-root .anim-founder-quote::before, .h-root.h-root .h-chat-fab-icon { animation: none; }
-.h-root.h-root .anim-founder-photo img, .h-root.h-root .anim-trust-card .cl-trust-icon { animation: none; opacity: 1; transform: none; }
 .h-root.h-root .h-hero-proof { gap: 12px; }
 .h-root.h-root .h-hero-panel { border-radius: 20px; box-shadow: 0 8px 32px #21432f08; }
+/* A warm agricultural palette, with depth around the main actions. */
+.h-root.h-root { background:transparent;min-width:0; }
+.h-root.h-root .h-hero::before { right:0;max-width:100%; }
+.h-root.h-root .h-hero { padding:4.5rem 0; }
+.h-root.h-root .h-hero-title { font-size:clamp(2.6rem,4.8vw,4.4rem);letter-spacing:-.045em;line-height:1.1;color:#173d2a; }
+.h-root.h-root .h-hero-eyebrow { display:inline-flex;width:fit-content;padding:9px 14px;border:1px solid #cddfc6;border-radius:999px;background:#f0f7e9;color:#385b28;font-size:11px;letter-spacing:.1em; }
+.h-root.h-root .h-hero-proof { padding-top:22px;border-top:1px solid #dce8d4; }
+.h-root.h-root .h-hero-proof-tag { color:#3c6247; }
+.h-root.h-root .cl-btn-primary { background:linear-gradient(135deg,#2e794c,#185035);border:1px solid #276742;border-radius:14px;box-shadow:0 6px 18px #1e563125; }
+.h-root.h-root .cl-btn-ghost { background:#ffffffd9;border-color:#bdcfb6;border-radius:14px; }
+.h-root.h-root :is(.cl-btn-primary,.cl-btn-ghost) { min-height:48px;transition:background .2s,box-shadow .2s,transform .2s; }
+.h-root.h-root :is(.cl-btn-primary,.cl-btn-ghost):focus-visible { outline:3px solid #75a552;outline-offset:4px; }
+.h-root.h-root .h-hero-panel { display:block;position:relative;overflow:hidden;border:1px solid #d2e1c9;box-shadow:0 24px 64px -24px #21432f50,0 2px 6px #21432f08;background:#fff; }
+.h-root.h-root .h-panel-bar { padding:22px;background:linear-gradient(120deg,#173f2c,#326747);color:#fff; }
+.h-root.h-root .h-panel-name { color:#fff; }
+.h-root.h-root .h-panel-status { color:#d5ebcc; }
+.h-root.h-root .h-panel-avatar { background:#ffffff1c;border:1px solid #ffffff38;color:#fff;border-radius:16px; }
+.h-root.h-root .h-panel-body { background:linear-gradient(135deg,#fff,#f4f8ef); }
+.h-root.h-root .h-panel-metrics { background:#fbfcf8; }
+.h-root.h-root :is(.cl-trust-card,.cl-svc-card) { border:1px solid #dce6d5;border-radius:20px;box-shadow:0 4px 18px #23432f06;transition:box-shadow .25s,border-color .25s,translate .25s; }
+.h-root.h-root .cl-trust-card { background:linear-gradient(145deg,#fff,#f7faf3);padding:26px; }
+.h-root.h-root .cl-trust-icon { display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#eaf3df;color:#35672e; }
+.h-root.h-root .cl-svc-card { background:linear-gradient(160deg,#fff 65%,#f2f7ec); }
+.h-root.h-root .cl-svc-tag { color:#637d57;letter-spacing:.1em; }
+.h-root.h-root .h-h2 { color:#193f2d;letter-spacing:-.025em; }
+.h-root.h-root .h-lead { color:#647163;line-height:1.8; }
+.h-root.h-root .h-eyebrow { color:#385b28;background:#edf4e4;border-color:#cfdfc2; }
+.h-root.h-root .h-h2 em { color:#527c36; }
+.h-root.h-root .h-cta-banner { background:linear-gradient(120deg,#173f2d,#326c44);border-radius:28px;box-shadow:0 20px 48px -20px #173f2d70; }
+.h-root.h-root .h-chat-fab { background:linear-gradient(135deg,#3c8c47,#1c5636);box-shadow:0 6px 22px #1c56363b;border:3px solid #ffffffcc; }
+.h-root.h-root .h-footer { border-top:1px solid #dce6d5; }
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .h-root.h-root :is(.cl-trust-card,.cl-svc-card):hover { translate:0 -6px;border-color:#9dbe89;box-shadow:0 20px 32px -16px #294b3540; }
+  .h-root.h-root :is(.cl-btn-primary,.cl-btn-ghost):hover { transform:translateY(-3px);box-shadow:0 10px 24px #1e56312a; }
+  .h-root.h-root :is(.cl-btn-primary,.cl-btn-ghost) svg { transition:transform .25s; }
+  .h-root.h-root :is(.cl-btn-primary,.cl-btn-ghost):hover svg { transform:translateX(4px); }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .h-root .h-hero-panel { animation:av-panel-arrive .8s cubic-bezier(.2,.8,.2,1) both; }
+  .h-root .h-panel-body > div { animation:av-panel-arrive .65s both; }
+  .h-root .h-panel-body > div:nth-child(2) { animation-delay:.1s; }
+  .h-root .h-panel-body > div:nth-child(3) { animation-delay:.2s; }
+  .h-root .h-panel-body > div:nth-child(4) { animation-delay:.3s; }
+  .h-root .h-panel-status-dot { animation:av-status-pulse 2s ease-out 3; }
+  .h-root.h-root .h-hero::after { animation:h-breath 7s ease-in-out 2 alternate; }
+  .h-root.h-root .cl-trust-icon { animation:none; }
+  @keyframes av-panel-arrive { from { opacity:0;transform:translateY(18px) scale(.98); } to { opacity:1;transform:none; } }
+  @keyframes av-status-pulse { 0% { box-shadow:0 0 0 0 #b4df7b60; } 100% { box-shadow:0 0 0 8px #b4df7b00; } }
+}
+@media(max-width:900px) {
+  .h-root.h-root .h-hero { grid-template-columns:1fr;gap:28px; }
+  .h-root.h-root .h-hero-panel { width:100%;max-width:600px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .h-root.h-root *, .h-root.h-root *::before,.h-root.h-root *::after { animation:none!important;transition:none!important;scroll-behavior:auto!important; }
+  .h-root.h-root [class*="anim-"] { opacity:1;transform:none; }
+}
 @media (max-width: 700px) {
   .h-root.h-root { padding: 0 4px 3rem; }
   .h-root.h-root .h-hero { padding: 2.5rem 0; gap: 2rem; }

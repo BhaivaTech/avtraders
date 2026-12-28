@@ -13,4 +13,10 @@
 .chat-camera footer{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .chat-camera-modes,.chat-camera-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;width:100%}
 .chat-camera-error{color:#fecaca;padding:0 16px;margin:12px 0 0;font-size:14px}
+@media(prefers-reduced-motion:no-preference){
+  .chat-camera{animation:camera-open .25s cubic-bezier(.2,.8,.2,1) both}
+  .chat-camera button{transition:background .2s,transform .15s}
+  .chat-camera button:active:not(:disabled){transform:scale(.96)}
+  @keyframes camera-open{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+}
 @media(max-width:480px){.chat-camera-backdrop{padding:0}.chat-camera{border-radius:0;width:100%}.chat-camera footer{padding:12px}.chat-camera-actions{gap:6px}.chat-camera button{padding:10px 12px}}

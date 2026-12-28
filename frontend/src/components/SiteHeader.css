@@ -28,6 +28,21 @@
 .hdr-drawer .hdr-drawer-brand { min-width: 0; }
 .hdr-drawer .hdr-drawer-brand-name { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 12px; font-weight: 700; }
 .hdr-drawer .hdr-drawer-brand img { flex-shrink: 0; }
+.hdr.hdr { background:linear-gradient(110deg,#f8fbf2f5,#eaf2e2f5);box-shadow:0 2px 14px #25432e08;backdrop-filter:blur(16px); }
+.hdr.hdr.scrolled { background:#f5f9eff5;box-shadow:0 6px 24px #25432e12; }
+.hdr .hdr-brand-logo { border-radius:11px;border:1px solid #d6e1cd;box-shadow:0 3px 10px #25432e10; }
+.hdr .hdr-link { border-radius:10px;transition:background .2s,color .2s; }
+.hdr .hdr-link.active { background:#dce9d3;color:#25432e; }
+.hdr .hdr-link.active::after { width:16px;left:50%;bottom:3px; }
+@media(prefers-reduced-motion:no-preference) {
+  .hdr .hdr-brand-logo { transition:transform .25s; }
+  .hdr .hdr-brand:hover .hdr-brand-logo { transform:rotate(-4deg); }
+  .hdr-drawer.open .hdr-drawer-link { animation:av-nav-arrive .35s both; }
+  .hdr-drawer.open .hdr-drawer-link:nth-child(2) { animation-delay:40ms; }
+  .hdr-drawer.open .hdr-drawer-link:nth-child(3) { animation-delay:80ms; }
+  .hdr-drawer.open .hdr-drawer-link:nth-child(n+4) { animation-delay:120ms; }
+  @keyframes av-nav-arrive { from { opacity:0;transform:translateX(12px); } to { opacity:1;transform:none; } }
+}
 .hdr-drawer .hdr-drawer-close { flex-shrink: 0; }
 .hdr-drawer .hdr-drawer-link { min-height: 44px; box-sizing: border-box; }
 .hdr a:focus-visible, .hdr button:focus-visible, .hdr-drawer a:focus-visible, .hdr-drawer button:focus-visible { outline: 3px solid #587c45; outline-offset: 3px; }
@@ -47,4 +62,41 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hdr-drawer, .hdr-backdrop { transition: none; }
+}
+
+/* The cinematic intro owns this class only while its story is on screen. */
+body.cinematic-story-visible .hdr.hdr,
+body.cinematic-story-visible .hdr.hdr.scrolled {
+  background:linear-gradient(110deg,#0c160ff5,#1c2919f2);
+  border-bottom-color:#d6dfb51f;
+  box-shadow:0 4px 20px #00000012;
+}
+body.cinematic-story-visible .hdr :is(.hdr-brand-name,.hdr-brand-mobile) { color:#f3f1e4; }
+body.cinematic-story-visible .hdr .hdr-brand-mobile>span { color:#b5c3a3; }
+body.cinematic-story-visible .hdr .hdr-brand-logo { border-color:#d6dfb54a;box-shadow:0 2px 12px #0002; }
+body.cinematic-story-visible .hdr .hdr-link { color:#c8d2ba; }
+body.cinematic-story-visible .hdr .hdr-link:hover { color:#fff9eb;background:#d6dfb512; }
+body.cinematic-story-visible .hdr .hdr-link.active { color:#e3edc7;background:#d6dfb51a; }
+body.cinematic-story-visible .hdr .hdr-link.active::after { background:#d6dfb5; }
+body.cinematic-story-visible .hdr .hdr-burger { color:#e3edc7;background:#d6dfb50c;border-color:#d6dfb538; }
+body.cinematic-story-visible .hdr .hdr-burger:hover { background:#d6dfb51a; }
+body.cinematic-story-visible .hdr #lang-toggle-btn {
+  color:#e3edc7!important;background:#d6dfb50c!important;border-color:#d6dfb538!important;
+}
+body.cinematic-story-visible .hdr #lang-toggle-btn:hover { background:#d6dfb51a!important;border-color:#d6dfb570!important; }
+body.cinematic-story-visible .hdr .lang-dropdown-menu { background:#172316;border-color:#d6dfb538;box-shadow:0 14px 35px #0005; }
+body.cinematic-story-visible .hdr .lang-option { color:#e3edc7; }
+body.cinematic-story-visible .hdr .lang-option:is(:hover,.is-active) { background:#d6dfb515;color:#f7f6eb; }
+body.cinematic-story-visible .hdr .lang-english { color:#b5c3a3; }
+body.cinematic-story-visible .hdr-drawer.hdr-drawer { background:#142013; }
+body.cinematic-story-visible .hdr-drawer .hdr-drawer-head { border-bottom-color:#d6dfb524; }
+body.cinematic-story-visible .hdr-drawer .hdr-drawer-brand-name { color:#f3f1e4; }
+body.cinematic-story-visible .hdr-drawer .hdr-drawer-link { color:#c8d2ba; }
+body.cinematic-story-visible .hdr-drawer .hdr-drawer-link:is(:hover,.active) { color:#e3edc7;background:#d6dfb515; }
+body.cinematic-story-visible .hdr-drawer .hdr-drawer-link.active::before { background:#d6dfb5; }
+body.cinematic-story-visible .hdr-drawer .hdr-drawer-close { color:#e3edc7;border-color:#d6dfb538; }
+body.cinematic-story-visible .hdr-drawer .hdr-drawer-close:hover { background:#d6dfb515; }
+body.cinematic-story-visible :is(.hdr,.hdr-drawer) :is(a,button):focus-visible { outline-color:#d6dfb5; }
+@media (prefers-reduced-motion:reduce) {
+  body.cinematic-story-visible .hdr { transition:none; }
 }

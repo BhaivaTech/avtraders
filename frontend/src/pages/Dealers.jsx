@@ -526,7 +526,7 @@ export default function Dealers() {
   }
 
   if (step === 'dashboard') return (
-    <section style={{ maxWidth: 1400, margin: '0 auto', padding: '28px 12px 60px' }}>
+    <section style={{ width: '100%', padding: '28px 12px 60px' }}>
       <div className="catalogue-distributor-account"><span><strong>Approved distributor</strong> · {dealer?.firm_name || dealer?.name} · {dealer?.phone || phone}</span><button onClick={resetToIntro}>Logout</button></div>
       <Catalogue token={token} />
     </section>

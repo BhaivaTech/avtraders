@@ -3359,6 +3359,34 @@ body.no-scroll{overflow:hidden!important}
 }
 
 /* small helpers */
+.chat-overlay .topbar.green{background:linear-gradient(110deg,#24683f,#3d9955);box-shadow:0 3px 16px #16452d20}
+.chat-overlay .topbar .avatar{background:#ffffff20;border:1px solid #ffffff30;box-shadow:0 2px 8px #173d2a15}
+.chat-overlay .thread{background-color:#f3f7f0;background-image:radial-gradient(#91b39120 1px,transparent 1px);background-size:22px 22px;background-attachment:scroll}
+.chat-overlay .msg .bubble{border:1px solid #dfe8db;box-shadow:0 3px 9px #26432e06;border-radius:18px}
+.chat-overlay .msg.me .bubble{background:linear-gradient(135deg,#e9f7e1,#dcf0d3)}
+.chat-overlay .msg.them .bubble{background:#fff}
+.chat-overlay .composer{padding-bottom:max(8px,env(safe-area-inset-bottom));box-shadow:0 -4px 20px #23432f06;border-top-color:#dfe8db;background:#ffffffed}
+.chat-overlay .composer .input.ta:focus{border-color:#73a76c;box-shadow:0 0 0 3px #73a76c18;outline:none}
+.chat-overlay .composer .send-btn{background:linear-gradient(135deg,#328c4e,#24683f);box-shadow:0 3px 10px #24683f20}
+.chat-overlay .slideover-inner{box-shadow:-12px 0 48px #173d2a16;border-left:1px solid #e3eadf}
+.chat-overlay .slideover-head{padding:18px;background:linear-gradient(120deg,#f6faef,#fff);color:#244b32}
+.chat-overlay .slideover-body{padding:20px}
+.chat-overlay .crop-problem-section{padding:14px;border:1px solid #e3eadf;border-radius:16px;background:#fcfdf9}
+.chat-overlay .crop-problem-heading{font-size:16px;color:#244b32}
+.chat-overlay .crop-problem-section p{color:#6a7568}
+.chat-overlay .crop-problem-send{background:linear-gradient(120deg,#328c4e,#24683f);border-radius:14px}
+@media(prefers-reduced-motion:no-preference){
+  .chat-overlay :is(.icon-btn,.send-btn,.crop-problem-send){transition:transform .18s,background .18s,box-shadow .18s}
+  .chat-overlay :is(.icon-btn,.send-btn,.crop-problem-send):active:not(:disabled){transform:scale(.94)}
+  .chat-overlay .slideover.open .slideover-inner{animation:av-chat-panel-in .3s cubic-bezier(.2,.8,.2,1) both}
+  .chat-overlay .crop-problem-section{animation:av-chat-field-in .3s both}
+  .chat-overlay .crop-problem-section:nth-child(2){animation-delay:50ms}
+  .chat-overlay .crop-problem-section:nth-child(3){animation-delay:100ms}
+  .chat-overlay .crop-problem-section:nth-child(4){animation-delay:150ms}
+  .chat-overlay .auth-card{animation:av-chat-field-in .4s both}
+  @keyframes av-chat-panel-in{from{transform:translateX(100%);opacity:.5}to{transform:none;opacity:1}}
+  @keyframes av-chat-field-in{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+}
 @media(max-width:480px){
   .auth-card{padding:0 18px 20px}
   .auth-hero{margin:0 -18px 16px}
