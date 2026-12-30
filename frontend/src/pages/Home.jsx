@@ -6,6 +6,7 @@ import { CONTACT_PHONE, CONTACT_EMAIL, WHATSAPP_CHANNEL_URL, WHATSAPP_URL } from
 import './Home.css';
 import HomeAnnouncements from '../components/HomeAnnouncements.jsx';
 import CinematicSeason from '../components/CinematicSeason.jsx';
+import EbookBanner from '../components/EbookBanner.jsx';
 
 /* ─────────────────────────────────────────────
    Animation Hooks
@@ -2019,6 +2020,8 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        <EbookBanner />
 
         {/* Home image carousel */}
         <ImageCarousel

@@ -36,6 +36,7 @@ const QuoteDemo          = lazy(() => import('./pages/QuoteDemo.jsx'));
 const Guide              = lazy(() => import('./pages/Guide.jsx'));
 const GuideChapter       = lazy(() => import('./pages/GuideChapter.jsx'));
 const Products           = lazy(() => import('./pages/Products.jsx'));
+const Ebooks             = lazy(() => import('./pages/Ebooks.jsx'));
 const Checkout           = lazy(() => import('./pages/Checkout.jsx'));
 const PaymentResult      = lazy(() => import('./pages/PaymentResult.jsx'));
 const PaymentIframe      = lazy(() => import('./pages/PaymentIframe.jsx'));
@@ -145,6 +146,7 @@ export default function App() {
                 <Route path="/guide"                     element={<Guide />} />
                 <Route path="/guide/chapter/:slug"       element={<GuideChapter />} />
                 <Route path="/products"                  element={<Products />} />
+                <Route path="/ebooks"                    element={<Ebooks />} />
                 <Route path="/checkout"                  element={<Checkout />} />
                 <Route path="/payment-result"            element={<PaymentResult />} />
                 <Route path="/payment/phonepe/iframe"    element={<PaymentIframe />} />
