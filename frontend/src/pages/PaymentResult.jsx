@@ -180,6 +180,9 @@ export default function PaymentResult() {
     }
   })();
 
+  const isEbook = !!payment?.ebook_order_id;
+  const backTo = isEbook ? "/farmers/ebooks" : "/farmers";
+
   const title =
     status === "success"
       ? "Payment Successful"
@@ -198,7 +201,9 @@ export default function PaymentResult() {
             <h1 style={styles.title}>{title}</h1>
             <p style={styles.sub}>
               {status === "success" &&
-                "We’ve received your payment. A confirmation has been recorded."}
+                (isEbook
+                  ? "Your ebook is ready to download in My ebooks."
+                  : "We’ve received your payment. A confirmation has been recorded.")}
               {status === "failed" &&
                 "Your payment did not go through. You can try again."}
               {status === "pending" &&
@@ -228,15 +233,14 @@ export default function PaymentResult() {
         <div style={styles.btnRow}>
           <button
             style={{ ...styles.btn, ...styles.primary }}
-            onClick={() => navigate("/farmers")}
+            onClick={() => navigate(backTo)}
           >
-            Back to Quotations
+            {isEbook ? "Open My ebooks" : "Back to Quotations"}
           </button>
           {status === "failed" && (
             <button
               style={styles.btn}
-              onClick={() => navigate("/farmers")}
-              title="Try paying again from the quotation"
+              onClick={() => navigate(isEbook ? "/ebooks" : "/farmers")}
             >
               Try Again
             </button>

@@ -81,6 +81,7 @@ export default function AdminPayments() {
                 <tr>
                   <th>Farmer</th>
                   <th>Mobile</th>
+                  <th>For</th>
                   <th>Amount</th>
                   <th>Provider</th>
                   <th>Txn ID</th>
@@ -93,6 +94,7 @@ export default function AdminPayments() {
                   <tr key={p.id}>
                     <td><strong>{p.farmer_name || '—'}</strong></td>
                     <td>{p.farmer_mobile || '—'}</td>
+                    <td>{p.ebook_crop ? `${p.ebook_crop} ebook` : 'Quotation'}</td>
                     <td>₹{Number(p.amount || 0).toLocaleString('en-IN')}</td>
                     <td>{p.provider || '—'}</td>
                     <td className="muted">{p.txn_id || '—'}</td>

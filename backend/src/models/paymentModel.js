@@ -35,9 +35,11 @@ export async function getPaymentById(paymentId) {
 
 export async function getPaymentWithOwner(paymentId) {
   const [[p]] = await pool.query(
-    `SELECT p.id, p.chat_id, p.status, p.meta, p.txn_id, p.amount, c.user_id AS owner_id
+    `SELECT p.id, p.chat_id, p.status, p.meta, p.txn_id, p.amount,
+            COALESCE(c.user_id, eo.user_id) AS owner_id, eo.id AS ebook_order_id
      FROM payments p
      LEFT JOIN chats c ON c.id = p.chat_id
+     LEFT JOIN ebook_orders eo ON eo.payment_id = p.id
      WHERE p.id = ?`,
     [paymentId]
   );
@@ -70,10 +72,13 @@ export async function getAllPayments({ page = 1, limit = 50, status } = {}) {
 
   const [rows] = await pool.query(
     `SELECT p.id, p.chat_id, p.provider, p.status, p.amount, p.txn_id, p.created_at,
-            u.name AS farmer_name, u.mobile AS farmer_mobile
+            u.name AS farmer_name, COALESCE(u.mobile, eo.mobile) AS farmer_mobile,
+            e.crop AS ebook_crop
      FROM payments p
      LEFT JOIN chats c ON c.id = p.chat_id
-     LEFT JOIN users u ON u.id = c.user_id
+     LEFT JOIN ebook_orders eo ON eo.payment_id = p.id
+     LEFT JOIN ebooks e ON e.id = eo.ebook_id
+     LEFT JOIN users u ON u.id = COALESCE(c.user_id, eo.user_id)
      ${where}
      ORDER BY p.id DESC
      LIMIT ? OFFSET ?`,

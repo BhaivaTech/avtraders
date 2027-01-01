@@ -31,11 +31,11 @@ const IconX = (p) => (
 const NAV_ITEMS = [
   { label: "Home",         href: "/" },
   { label: "Clinic",       href: "/clinic" },
+  { label: "Ebooks",       href: "/ebooks" },
   { label: "Distribution", href: "/distribution" },
   { label: "About",        href: "/about" },
   { label: "Contact",      href: "/contact" },
   { label: "Guide",        href: "/guide" },
-  { label: "Ebooks",       href: "/ebooks" },
   { label: "Admin",        href: "/admin" },
   { label: "Farmer Support", href: "/farmers", hasBadge: true },
 ];

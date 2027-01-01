@@ -37,6 +37,8 @@ const Guide              = lazy(() => import('./pages/Guide.jsx'));
 const GuideChapter       = lazy(() => import('./pages/GuideChapter.jsx'));
 const Products           = lazy(() => import('./pages/Products.jsx'));
 const Ebooks             = lazy(() => import('./pages/Ebooks.jsx'));
+const MyEbooks           = lazy(() => import('./pages/MyEbooks.jsx'));
+const AdminEbooks        = lazy(() => import('./pages/admin/AdminEbooks.jsx'));
 const Checkout           = lazy(() => import('./pages/Checkout.jsx'));
 const PaymentResult      = lazy(() => import('./pages/PaymentResult.jsx'));
 const PaymentIframe      = lazy(() => import('./pages/PaymentIframe.jsx'));
@@ -126,6 +128,7 @@ export default function App() {
                   <Route path="/admin/inbox"        element={<RequirePermission permission="chats"><AdminInbox /></RequirePermission>} />
                   <Route path="/admin/quotations"   element={<RequirePermission permission="quotations"><AdminQuotations /></RequirePermission>} />
                   <Route path="/admin/payments"     element={<RequirePermission permission="payments"><AdminPayments /></RequirePermission>} />
+                  <Route path="/admin/ebooks"       element={<RequirePermission permission="payments"><AdminEbooks /></RequirePermission>} />
                   <Route path="/admin/tracking"     element={<RequirePermission permission="chats"><AdminTracking /></RequirePermission>} />
                   <Route path="/admin/users"        element={<RequirePermission permission="users"><AdminUsers /></RequirePermission>} />
                   <Route path="/admin/announcements" element={<RequirePermission permission="announcements"><AdminAnnouncements /></RequirePermission>} />
@@ -151,6 +154,7 @@ export default function App() {
                 <Route path="/payment-result"            element={<PaymentResult />} />
                 <Route path="/payment/phonepe/iframe"    element={<PaymentIframe />} />
                 <Route path="/farmers/profile"           element={<RequireFarmer><FarmerProfile /></RequireFarmer>} />
+                <Route path="/farmers/ebooks"            element={<RequireFarmer><MyEbooks /></RequireFarmer>} />
                 {/* Catch-all: show 404 page for unknown URLs */}
                 <Route path="*"                          element={<NotFound />} />
               </Routes>

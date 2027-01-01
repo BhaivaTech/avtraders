@@ -16,6 +16,7 @@ export const ALL_PERMISSIONS = [
   'users',       // block/unblock farmers
   'dealers',     // manage dealer orders, approvals
   'products',    // CRUD products
+  'ebooks',      // edit ebooks, prices and PDFs (buyers list needs 'payments')
   'announcements',
   'analytics',
   'audit',       // view auth + dealer audit logs
@@ -30,7 +31,7 @@ export const ROLE_PERMISSIONS = {
   superadmin: ['*'],
   manager:    [
     'chats', 'quotations', 'payments', 'users', 'dealers',
-    'products', 'announcements', 'analytics', 'audit',
+    'products', 'ebooks', 'announcements', 'analytics', 'audit',
   ],
   support:    ['chats'],
   finance:    ['payments', 'quotations'],

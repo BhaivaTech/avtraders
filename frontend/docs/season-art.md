@@ -13,11 +13,24 @@ Use case: photorealistic-natural. Asset type: widescreen cinematic website envir
 
 ## Implementation
 
-- `CinematicSeason.jsx`: five scroll chapters, navigation, motion preferences,
-  visibility and lifecycle management.
-- `CinematicSeason.css`: full-screen desktop and mobile compositions.
-- `seasonWebGL.js`: live crop meshes, materials, lighting, camera and disposal.
+- `CinematicSeason.jsx`: five scroll chapters, navigation, the frame loop,
+  motion preferences, visibility and lifecycle management.
+- `CinematicSeason.css`: full-screen compositions, light, mist and text reveals.
+- `seasonWebGL.js`: live crop, underground view, field, dust, rain and camera.
 - `SeasonStory.jsx`: static SVG fallback when WebGL is unavailable.
 
 The background trees are photographic imagery with subtle scroll parallax;
-the foreground crop is live 3D geometry.
+everything in the foreground is live 3D geometry. Scroll drives the season
+(0-1). A gentle breeze keeps running at about 30 frames a second while the
+story is on screen. Slow devices get a lower resolution, then no idle movement.
+Visitors who prefer reduced motion see a still harvest scene.
+
+The magnifier in chapter three is a second, zoomed render of the same leaf.
+
+The magnifier in chapter two is a separate small scene (`rootCloseUp`): a root,
+helpful microbes (green rods, clusters and fungal threads) that settle on it,
+and harmful ones (red spiky cells and crescent-shaped Fusarium-like spores) that
+are kept outside. It is an illustration, not to scale.
+
+Soil detail comes from one small texture made in code at start-up (`soilPixels`),
+which is smoother and much lighter than calculating it for every pixel.

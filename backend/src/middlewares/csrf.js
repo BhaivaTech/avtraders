@@ -25,6 +25,7 @@ const CSRF_TOKEN_HEADER = 'x-csrf-token';
 const EXEMPT_PATHS = [
   '/api/phonepe/callback',
   '/api/payment/webhook',
+  '/api/payment/phonepe/return', // PhonePe posts back here; state is re-checked with PhonePe
   '/api/health',
 ];
 
@@ -117,7 +118,8 @@ export function csrfProtect(req, res, next) {
   }
 
   // Skip exempt paths (webhooks, health)
-  const path = req.path || req.url;
+  // Include the mount point: under app.use('/api', ...) req.path has no '/api'.
+  const path = (req.baseUrl || '') + (req.path || req.url);
   if (EXEMPT_PATHS.some((p) => path.startsWith(p))) {
     return next();
   }

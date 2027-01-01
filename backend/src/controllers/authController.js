@@ -12,7 +12,7 @@ import {
   getFarmerProfile,
   upsertFarmerProfile,
 } from '../models/userModel.js';
-import { requireUserId } from '../middlewares/auth.js';
+import { farmerSessionMs, requireUserId } from '../middlewares/auth.js';
 import { insertAuthAudit, requestAuditMeta } from '../models/authAuditModel.js';
 import logger from '../utils/logger.js';
 
@@ -22,7 +22,8 @@ function setFarmerSession(req, user) {
   req.session.farmer = { id: user.id, mobile: user.mobile, role: user.role, name: user.name, address: user.address };
   req.session.mobile = user.mobile;
   req.session.user = { id: user.id, mobile: user.mobile, role: user.role };
-  req.session.cookie.maxAge = FARMER_SESSION_MS;
+  req.session.farmerApp = req.get('X-AV-App') === 'farmer';
+  req.session.cookie.maxAge = farmerSessionMs(req, FARMER_SESSION_MS);
 }
 
 /* ------------------------------------------------------------------ */
@@ -148,7 +149,7 @@ export async function verifyOtp(req, res) {
         success: true,
         ...requestAuditMeta(req),
       });
-      return res.json({ ok: true, user, expires_in_ms: FARMER_SESSION_MS });
+      return res.json({ ok: true, user, expires_in_ms: farmerSessionMs(req, FARMER_SESSION_MS) });
     });
   } catch (e) {
     await insertAuthAudit({
@@ -189,7 +190,7 @@ export async function login(req, res) {
     req.session.save((err) => {
       if (err) return res.status(500).json({ message: 'session error' });
       insertAuthAudit({ actorType: 'farmer', actorId: user.id, identifier: mobile, action: 'session_login_success', success: true, ...requestAuditMeta(req) });
-      res.json({ ok: true, user, expires_in_ms: FARMER_SESSION_MS });
+      res.json({ ok: true, user, expires_in_ms: farmerSessionMs(req, FARMER_SESSION_MS) });
     });
   } catch (e) {
     await insertAuthAudit({ actorType: 'farmer', identifier: mobile, action: 'session_login_failed', success: false, ...requestAuditMeta(req, { error: e.message || 'invalid input' }) });
@@ -260,14 +261,14 @@ export async function saveFarmerProfileSelf(req, res) {
 /* ------------------------------------------------------------------ */
 export function me(req, res) {
   if (req.session?.farmer || req.session?.user) {
-    req.session.cookie.maxAge = FARMER_SESSION_MS;
+    req.session.cookie.maxAge = farmerSessionMs(req, FARMER_SESSION_MS);
   }
   res.json({
     ok: true,
     farmer: req.session?.farmer || null,
     user: req.session?.user || null,
     mobile: req.session?.mobile || null,
-    expires_in_ms: req.session?.farmer || req.session?.user ? FARMER_SESSION_MS : null,
+    expires_in_ms: req.session?.farmer || req.session?.user ? farmerSessionMs(req, FARMER_SESSION_MS) : null,
   });
 }
 

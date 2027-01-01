@@ -17,9 +17,7 @@ const router = express.Router();
 router.post('/create', requireFarmerOrAdminSession, validateBody(createPaymentSchema), createPayment);
 router.get('/iframe-token', requireFarmerOrAdminSession, iframeToken);
 router.all('/phonepe/return', phonePeReturn);
-// Use express.raw() to capture the exact bytes PhonePe sent, then derive
-// the string body inside the controller. This prevents express.text() from
-// normalising whitespace / BOM and breaking the SHA-256 X-VERIFY check.
+// JSON is parsed by server.js; raw() covers any other content type.
 router.post('/webhook', express.raw({ type: '*/*', limit: '1mb' }), webhook);
 router.get('/status/:paymentId', requireFarmerOrAdminSession, getPaymentStatus);
 // Protected: admin session required to view payment config

@@ -1,0 +1,15 @@
+.admin-ebooks{display:flex;flex-direction:column;gap:24px}
+.admin-ebooks h2{font-size:18px;margin:0 0 12px}
+.admin-ebooks section>p.muted{margin:12px 0}
+.admin-ebooks-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.admin-ebooks-filters input,.admin-ebooks-filters select,.admin-ebook-form input,.admin-ebook-form select{min-height:40px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font:inherit;font-size:14px;max-width:100%}
+.admin-ebooks-filters input{flex:1 1 220px}
+.admin-ebook-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.admin-ebook-cards article{display:flex;align-items:center;gap:12px;padding:12px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}
+.admin-ebook-cards img{object-fit:contain;flex-shrink:0}
+.admin-ebook-cards article>div{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.admin-ebook-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:20px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}
+.admin-ebook-form h3,.admin-ebook-form .admin-ebooks-filters,.admin-ebook-error{grid-column:1/-1;margin:0}
+.admin-ebook-form label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;min-width:0}
+.admin-ebook-form label .muted{font-weight:400}
+.admin-ebook-error{color:#b91c1c}

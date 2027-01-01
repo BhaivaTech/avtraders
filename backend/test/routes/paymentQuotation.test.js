@@ -56,10 +56,16 @@ describe('payment result synchronization', () => {
     await getPaymentStatus({ params: { paymentId: 9 }, session: { farmer: { id: 3 } } }, res);
     expect(quotes.syncQuotationPaymentState).toHaveBeenCalledWith(9); expect(phonepeApi.getOrderStatus).not.toHaveBeenCalled();
   });
-  it('rejects an amount-mismatched callback', async () => {
-    vi.stubEnv('PHONEPE_SALT_KEY', '');
-    payments.findPaymentByMerchantOrderId.mockResolvedValue({ id: 9, amount: 500, meta: { quotation_id: 4 } }); const res = response();
-    await webhook({ body: Buffer.from(JSON.stringify({ payload: { merchantOrderId: 'order-9', amount: 1, state: 'COMPLETED' } })), headers: {} }, res);
-    expect(res.status).toHaveBeenCalledWith(400); expect(quotes.syncQuotationPaymentState).not.toHaveBeenCalled();
+  it('ignores the state claimed by a callback and asks PhonePe instead', async () => {
+    payments.findPaymentByMerchantOrderId.mockResolvedValue({ id: 9, amount: 500, status: 'pending', meta: { merchantOrderId: 'order-9', quotation_id: 4 } });
+    phonepeApi.getOrderStatus.mockResolvedValue({ state: 'PENDING' }); const res = response();
+    await webhook({ body: { payload: { merchantOrderId: 'order-9', state: 'COMPLETED' } }, headers: {} }, res);
+    expect(payments.updatePaymentStatus).toHaveBeenCalledWith(9, 'pending', null, expect.anything());
+  });
+  it('asks PhonePe to resend a callback it could not verify', async () => {
+    payments.findPaymentByMerchantOrderId.mockResolvedValue({ id: 9, status: 'pending', meta: { merchantOrderId: 'order-9' } });
+    phonepeApi.getOrderStatus.mockRejectedValue(new Error('down')); const res = response();
+    await webhook({ body: Buffer.from(JSON.stringify({ payload: { merchantOrderId: 'order-9' } })), headers: {} }, res);
+    expect(res.status).toHaveBeenCalledWith(503); expect(payments.updatePaymentStatus).not.toHaveBeenCalled();
   });
 });

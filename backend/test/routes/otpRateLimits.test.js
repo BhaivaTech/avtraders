@@ -55,4 +55,16 @@ describe('farmer and admin OTP login rate limits', () => {
     }
     expect((await request(server).post('/api/dealer/send-otp')).status).toBe(429);
   });
+
+  it('counts logged-in farmers by account, not by shared IP', async () => {
+    const server = express();
+    server.use((req, _res, next) => { req.session = { farmer: { id: req.get('x-farmer') } }; next(); });
+    server.use('/api', apiLimiter());
+    server.get('/api/ebooks/mine', (_req, res) => res.sendStatus(204));
+    const open = (id) => request(server).get('/api/ebooks/mine').set(id ? { 'x-farmer': id } : {});
+
+    for (let attempt = 0; attempt < 100; attempt++) await open();
+    expect((await open()).status).toBe(429);
+    expect((await open('7')).status).toBe(204);
+  });
 });

@@ -1,12 +1,14 @@
 // src/pages/Farmers.jsx
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { nextAfterLogin } from '../lib/ebooks.js';
 import { api } from '../lib/api.js';
 import { socket as sharedSocket } from '../lib/socket.js';
 import LinkifyText from '../components/LinkifyText.jsx';
 import { useRecorder } from '../lib/useRecorder.js';
 import './Farmers.css';
 import QuotationPaymentAction from '../components/QuotationPaymentAction.jsx';
+import FarmerLogin from '../components/FarmerLogin.jsx';
 import ChatCamera from '../components/ChatCamera.jsx';
 import { quotationPaymentState } from '../lib/quotationPayment.js';
 
@@ -489,260 +491,10 @@ function LRChip({ lrNo, link }) {
   );
 }
 
-/* ================== Auth Step Components ================== */
-function AuthMobileStep({ mobile, setMobile, sendOtp, blocked }) {
-  const [error, setError] = useState('');
-  const inputRef = useRef(null);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const m = String(mobile || '').replace(/\D/g, '').slice(0, 10);
-    if (m.length !== 10) {
-      setError('Enter a valid 10-digit mobile number');
-      return;
-    }
-    setError('');
-    sendOtp();
-  };
-
-  const handleChange = (e) => {
-    const v = e.target.value.replace(/\D/g, '').slice(0, 10);
-    setMobile(v);
-    if (error) setError('');
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="auth-form">
-      <p className="auth-note">
-        Enter your mobile number and we&rsquo;ll send you an OTP to log in.
-      </p>
-
-      <label htmlFor="mobile-input">Mobile Number</label>
-      <div className="input-wrap">
-        <span className="input-prefix">+91</span>
-        <input
-          ref={inputRef}
-          id="mobile-input"
-          className="input"
-          inputMode="numeric"
-          maxLength={10}
-          value={mobile}
-          onChange={handleChange}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSubmit(e);
-          }}
-          placeholder="10-digit number"
-          disabled={blocked}
-        />
-      </div>
-
-      {error && <div className="auth-error">{error}</div>}
-
-      <div className="auth-actions">
-        <button className="btn primary" type="submit" disabled={blocked}>
-          Send OTP
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function AuthDetailsStep({ profileDraft, setProfileDraft, mobile, goBackToMobile, sendOtpWithDetails }) {
-  const [errors, setErrors] = useState({});
-
-  const validateField = (name, value) => {
-    const v = value.trim();
-    switch (name) {
-      case 'full_name':
-        return v.length < 2 ? 'Enter your full name' : '';
-      case 'whatsapp':
-        return v.replace(/\D/g, '').length !== 10 ? 'Enter a valid 10-digit WhatsApp number' : '';
-      case 'village':
-        return !v ? 'Enter your village' : '';
-      case 'taluk':
-        return !v ? 'Enter your taluk' : '';
-      case 'district':
-        return !v ? 'Enter your district' : '';
-      case 'pincode':
-        return v.length < 5 ? 'Enter a valid pin code' : '';
-      default:
-        return '';
-    }
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setProfileDraft((prev) => ({ ...prev, [name]: value }));
-    const err = validateField(name, value);
-    setErrors((prev) => ({ ...prev, [name]: err }));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const newErrors = {};
-    const required = ['full_name', 'whatsapp', 'village', 'taluk', 'district', 'pincode'];
-    required.forEach((field) => {
-      const err = validateField(field, profileDraft[field]);
-      if (err) newErrors[field] = err;
-    });
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-    sendOtpWithDetails();
-  };
-
-  const fields = [
-    { name: 'full_name', label: 'Full Name *', placeholder: 'Your name', type: 'text' },
-    { name: 'whatsapp', label: 'WhatsApp Number *', placeholder: '10-digit WhatsApp number', type: 'tel' },
-    { name: 'village', label: 'Village *', placeholder: 'Village', type: 'text' },
-    { name: 'taluk', label: 'Taluk *', placeholder: 'Taluk', type: 'text' },
-    { name: 'district', label: 'District *', placeholder: 'District', type: 'text' },
-    { name: 'pincode', label: 'Pin Code *', placeholder: 'Pincode', type: 'text' },
-    { name: 'land_size', label: 'Land Size (optional)', placeholder: 'e.g. 2 acres', type: 'text' },
-    { name: 'crops_text', label: 'Crops they grow (optional)', placeholder: 'Freely type crops', type: 'text' },
-  ];
-
-  return (
-    <form onSubmit={handleSubmit} className="auth-form">
-      <button type="button" className="auth-back" onClick={goBackToMobile}>
-        <Icon.Back /> Back
-      </button>
-      <p className="auth-note">
-        Please fill your details once. You can edit them later in Profile.
-      </p>
-
-      {fields.map((f) => (
-        <div key={f.name} className="input-group">
-          <label htmlFor={f.name}>{f.label}</label>
-          <input
-            id={f.name}
-            name={f.name}
-            className={`input ${errors[f.name] ? 'error' : ''}`}
-            type={f.type}
-            value={profileDraft[f.name] || ''}
-            onChange={handleChange}
-            placeholder={f.placeholder}
-            inputMode={f.type === 'tel' ? 'numeric' : 'text'}
-          />
-          {errors[f.name] && <span className="field-error">{errors[f.name]}</span>}
-        </div>
-      ))}
-
-      <div className="auth-actions">
-        <button className="btn primary" type="submit">
-          Save & Get OTP
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function AuthOtpStep({ otp, setOtp, mobile, goBackToMobile, verifyOtp }) {
-  const [otpDigits, setOtpDigits] = useState(() =>
-    Array.from({ length: 6 }, (_, i) => String(otp || '')[i] || '')
-  );
-  const [error, setError] = useState('');
-  const inputsRef = useRef([]);
-
-  useEffect(() => {
-    inputsRef.current[0]?.focus();
-  }, []);
-
-  const handleDigitChange = (index, value) => {
-    const digit = value.replace(/\D/g, '').slice(0, 1);
-    const newDigits = [...otpDigits];
-    newDigits[index] = digit;
-    setOtpDigits(newDigits);
-    setOtp(newDigits.join(''));
-    setError('');
-
-    if (digit && index < 5) {
-      inputsRef.current[index + 1]?.focus();
-    } else if (!digit && index > 0) {
-      inputsRef.current[index - 1]?.focus();
-    }
-
-    if (newDigits.every((d) => d)) {
-      verifyOtp(newDigits.join(''));
-    }
-  };
-
-  const handleKeyDown = (index, e) => {
-    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
-      inputsRef.current[index - 1]?.focus();
-    }
-    if (e.key === 'Enter') {
-      verifyOtp();
-    }
-  };
-
-  const handlePaste = (e) => {
-    e.preventDefault();
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
-    const digits = Array.from({ length: 6 }, (_, i) => pasted[i] || '');
-    setOtpDigits(digits);
-    setOtp(digits.join(''));
-    inputsRef.current[Math.min(pasted.length, 5)]?.focus();
-    if (digits.every((d) => d)) {
-      verifyOtp(digits.join(''));
-    }
-  };
-
-  return (
-    <form onSubmit={(e) => { e.preventDefault(); verifyOtp(); }} className="auth-form">
-      <button type="button" className="auth-back" onClick={goBackToMobile}>
-        <Icon.Back /> Back
-      </button>
-
-      <p className="auth-note">
-        We sent a 6-digit code to
-      </p>
-      <div style={{ textAlign: 'center', marginBottom: 16 }}>
-        <span className="auth-mobile-pill">+91 {String(mobile).replace(/\D/g, '').slice(-10)}</span>
-      </div>
-
-      <label className="otp-label">Enter OTP</label>
-      <div className="otp-inputs" role="group" aria-label="OTP code">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <input
-            key={i}
-            ref={(el) => { inputsRef.current[i] = el; }}
-            className={`otp-input ${otpDigits[i] ? 'filled' : ''}`}
-            type="text"
-            inputMode="numeric"
-            maxLength={1}
-            value={otpDigits[i]}
-            onChange={(e) => handleDigitChange(i, e.target.value)}
-            onKeyDown={(e) => handleKeyDown(i, e)}
-            onPaste={handlePaste}
-            autoComplete="one-time-code"
-            aria-label={`Digit ${i + 1}`}
-          />
-        ))}
-      </div>
-
-      {error && <div className="auth-error">{error}</div>}
-
-      <div className="auth-actions">
-        <button type="button" className="btn ghost" onClick={goBackToMobile}>
-          Change Number
-        </button>
-        <button type="submit" className="btn primary" disabled={!otpDigits.every((d) => d)}>
-          Verify & Login
-        </button>
-      </div>
-    </form>
-  );
-}
-
 /* ================== Main ================== */
 export default function Farmers() {
   const navigate = useNavigate();
+  const { search } = useLocation();
 
   /* -------- responsive flag -------- */
   const [isPhone, setIsPhone] = useState(() =>
@@ -756,24 +508,8 @@ export default function Farmers() {
 
   /* -------- Auth state -------- */
   const [mobile, setMobile] = useState('');
-  const [otp, setOtp] = useState('');
-
-  const [step, setStep] = useState('mobile');
-  const [exists, setExists] = useState(null);
   const [blocked, setBlocked] = useState(false);
   const [logged, setLogged] = useState(false);
-
-  // New: first-time farmer profile draft
-  const [profileDraft, setProfileDraft] = useState({
-    full_name: '',
-    whatsapp: '',
-    village: '',
-    taluk: '',
-    district: '',
-    pincode: '',
-    land_size: '',
-    crops_text: '',
-  });
 
   /* -------- Compose -------- */
   const [message, setMessage] = useState('');
@@ -937,6 +673,12 @@ export default function Farmers() {
     const z = (n) => String(n).padStart(2, '0');
     return `${z(d.getDate())}-${z(d.getMonth() + 1)}-${d.getFullYear()}`;
   };
+  /* -------- return to the ebook page that asked for login -------- */
+  useEffect(() => {
+    const next = logged && nextAfterLogin(search);
+    if (next) navigate(next, { replace: true });
+  }, [logged, search, navigate]);
+
   /* -------- login persistence -------- */
   useEffect(() => {
     const saved = JSON.parse(localStorage.getItem('farmerAuth') || 'null');
@@ -956,7 +698,6 @@ export default function Farmers() {
         const userRow = exRes?.data?.user || null;
         if (userRow?.blocked) {
           setBlocked(true);
-          setExists(true);
           setLogged(false);
           localStorage.removeItem('farmerAuth');
           try { await api.post('/auth/logout', {}, { withCredentials: true }); } catch {}
@@ -967,7 +708,6 @@ export default function Farmers() {
         setMobile(m);
         setLogged(true);
         setBlocked(false);
-        setExists(true);
         await Promise.all([refreshLatestContext(m), loadQuotes(m)]);
       } catch (_) {
         localStorage.removeItem('farmerAuth');
@@ -1242,41 +982,8 @@ export default function Farmers() {
     } finally { paymentStarting.current = false; setStartingQuote(null); }
   }
 
-  /* -------- Helper: validate profile for new farmers -------- */
-  function validateProfileDraft(mobile10) {
-    const f = profileDraft;
-    if (!f.full_name.trim()) {
-      alert('Enter your full name');
-      return false;
-    }
-    const w = norm(f.whatsapp || mobile10);
-    if (w.length !== 10) {
-      alert('Enter a valid WhatsApp number');
-      return false;
-    }
-    if (!f.village.trim()) {
-      alert('Enter your village');
-      return false;
-    }
-    if (!f.taluk.trim()) {
-      alert('Enter your taluk');
-      return false;
-    }
-    if (!f.district.trim()) {
-      alert('Enter your district');
-      return false;
-    }
-    if (!f.pincode.trim() || f.pincode.trim().length < 5) {
-      alert('Enter a valid pin code');
-      return false;
-    }
-    return true;
-  }
   // Save profile immediately after first login for new farmers
-  async function saveProfileAfterLogin(mobile10) {
-    // if somehow draft is empty, skip
-    if (!profileDraft.full_name.trim()) return;
-
+  async function saveProfileAfterLogin(mobile10, profileDraft) {
     try {
       await api.post(
         '/farmers/profile/save',
@@ -1299,106 +1006,15 @@ export default function Farmers() {
   }
 
   /* -------- Auth actions -------- */
-  async function sendOtp() {
-    const m = norm(mobile);
-    if (m.length !== 10) {
-      alert('Enter a valid 10-digit mobile');
-      return;
-    }
-    try {
-      const ex = await api.get(`/auth/exists/${m}`, { withCredentials: true });
-      const userRow = ex?.data?.user || null;
-      const existsNow = !!userRow;
-      setExists(existsNow);
-      setBlocked(!!userRow?.blocked);
-      if (userRow?.blocked) {
-        alert('You are blocked from messaging.');
-        return;
-      }
-
-      // NEW: if farmer does not exist → go to details form first
-      if (!existsNow) {
-        setProfileDraft((prev) => ({
-          ...prev,
-          whatsapp: prev.whatsapp || m,
-        }));
-        setStep('details');
-        return;
-      }
-
-      // Existing farmer → normal OTP flow
-      const r = await api.post(
-        '/auth/send-otp',
-        { mobile: m },
-        { withCredentials: true }
-      );
-      alert(r?.data?.message || 'OTP sent');
-      setStep('otp');
-    } catch (e) {
-      console.error('[Farmers] sendOtp failed:', e);
-      alert(e?.response?.data?.message || 'Failed to send OTP');
-    }
+  /** The code was right: load the chat, then remember the login. */
+  async function finishLogin(m, newProfile) {
+    if (newProfile) await saveProfileAfterLogin(m, newProfile);
+    await Promise.all([refreshLatestContext(m), loadQuotes(m)]);
+    localStorage.setItem('farmerAuth', JSON.stringify({ mobile: m }));
+    setMobile(m);
+    setBlocked(false);
+    setLogged(true);
   }
-
-  // New: called from "details" step for first-time farmers
-  async function sendOtpWithDetails() {
-    const m = norm(mobile);
-    if (m.length !== 10) {
-      alert('Enter a valid 10-digit mobile');
-      return;
-    }
-    if (!validateProfileDraft(m)) return;
-
-    try {
-      const r = await api.post(
-        '/auth/send-otp',
-        { mobile: m },
-        { withCredentials: true }
-      );
-      alert(r?.data?.message || 'OTP sent');
-      setStep('otp');
-    } catch (e) {
-      console.error('[Farmers] sendOtpWithDetails failed:', e);
-      alert(e?.response?.data?.message || 'Failed to send OTP');
-    }
-  }
-
-  function goBackToMobile() {
-    setStep('mobile');
-    setOtp('');
-  }
-
-   async function verifyOtp(code = otp) {
-    const m = norm(mobile);
-    if (!/^\d{6}$/.test(code)) {
-      alert('Enter the 6-digit OTP');
-      return;
-    }
-
-    const payload = { mobile: m, code, role: 'farmer' };
-
-    try {
-      // 1) verify OTP (creates session via verifyOtp controller)
-      await api.post('/auth/verify-otp', payload, { withCredentials: true });
-
-      // 2) If this was a NEW number (exists === false)
-      //    save the details they entered into farmer_profiles + users
-      if (!exists) {
-        await saveProfileAfterLogin(m);
-      }
-
-      // 3) Load chat context to confirm session is valid
-      await Promise.all([refreshLatestContext(m), loadQuotes(m)]);
-
-      // 4) Only persist auth AFTER session is confirmed working
-      localStorage.setItem('farmerAuth', JSON.stringify({ mobile: m }));
-      setLogged(true);
-    } catch (e) {
-      console.error('[Farmers] verifyOtp failed:', e);
-      alert(e?.response?.data?.message || 'OTP verification failed');
-    }
-  }
-
 
   async function handleLogout() {
     if (!confirm('Do you want to logout?')) return;
@@ -1407,8 +1023,6 @@ export default function Farmers() {
     } catch {}
     localStorage.removeItem('farmerAuth');
     setLogged(false);
-    setStep('mobile');
-    setOtp('');
     setThread([]);
     setChatId(null);
     setQuotes([]);
@@ -1896,6 +1510,7 @@ export default function Farmers() {
               <div className="right">
                 {logged && (
                   <>
+                    <Link className="farmer-ebooks-link" to="/farmers/ebooks">My ebooks</Link>
                     {/* Profile button */}
                     <button
                       className="icon-btn ghost"
@@ -1950,61 +1565,10 @@ export default function Farmers() {
 
         <main className="body">
           {!logged ? (
-            <div className="auth-container">
-              <div className="auth-card">
-                <div className="auth-hero">
-                  <div className="auth-logo">AV</div>
-                  <div className="auth-title">AV Agro Support</div>
-                  <div className="auth-sub">Farmer Login</div>
-                </div>
-
-                <div className="auth-progress">
-                  <div className="progress-step" data-step="1">
-                    <span className="step-num">1</span>
-                    <span className="step-label">Mobile</span>
-                  </div>
-                  <div className="progress-line" style={{ width: step === 'mobile' ? '0%' : step === 'details' ? '50%' : '100%' }} />
-                  <div className="progress-step" data-step="2">
-                    <span className="step-num">2</span>
-                    <span className="step-label">Details</span>
-                  </div>
-                  <div className="progress-line" style={{ width: step === 'otp' ? '100%' : '0%' }} />
-                  <div className="progress-step" data-step="3">
-                    <span className="step-num">3</span>
-                    <span className="step-label">Verify</span>
-                  </div>
-                </div>
-
-                {step === 'mobile' && (
-                  <AuthMobileStep
-                    mobile={mobile}
-                    setMobile={setMobile}
-                    sendOtp={sendOtp}
-                    blocked={blocked}
-                  />
-                )}
-
-                {step === 'details' && (
-                  <AuthDetailsStep
-                    profileDraft={profileDraft}
-                    setProfileDraft={setProfileDraft}
-                    mobile={mobile}
-                    goBackToMobile={goBackToMobile}
-                    sendOtpWithDetails={sendOtpWithDetails}
-                  />
-                )}
-
-                {step === 'otp' && (
-                  <AuthOtpStep
-                    otp={otp}
-                    setOtp={setOtp}
-                    mobile={mobile}
-                    goBackToMobile={goBackToMobile}
-                    verifyOtp={verifyOtp}
-                  />
-                )}
-              </div>
-            </div>          ) : (
+            <div className="fl-page">
+              <FarmerLogin forEbook={!!nextAfterLogin(search)} onVerified={finishLogin} />
+            </div>
+          ) : (
             <>
               {blocked && (
                 <div className="banner danger">
@@ -2969,65 +2533,7 @@ body.no-scroll{overflow:hidden!important}
 .down-fab{position:absolute;right:18px;bottom:92px;z-index:35;width:42px;height:42px;border-radius:50%;background:#22c55e;color:#fff;border:none;box-shadow:0 6px 18px rgba(0,0,0,.15);display:grid;place-items:center}
 .up-fab{position:absolute;left:18px;bottom:92px;z-index:35;width:42px;height:42px;border-radius:50%;background:#22c55e;color:#fff;border:none;box-shadow:0 6px 18px rgba(0,0,0,.15);display:grid;place-items:center}
 
-/* auth — site theme: --brand #48a43f / --brand-strong #1e5631 / --brand-soft #e9f8f1 */
-.auth-card{position:relative;width:min(460px,92vw);margin:auto;background:#fff;padding:0 24px 26px;border-radius:20px;border:1px solid var(--border,#e5e7eb);box-shadow:0 14px 44px rgba(30,86,49,.16);overflow:hidden}
-.auth-hero{margin:0 -24px 20px;padding:28px 20px 22px;background:linear-gradient(135deg,#48a43f 0%,#1e5631 100%);color:#fff;text-align:center}
-.auth-logo{width:58px;height:58px;margin:0 auto 10px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.55);display:grid;place-items:center;font-weight:800;font-size:20px;letter-spacing:.5px}
-.auth-title{font-size:19px;font-weight:800;line-height:1.2}
-.auth-sub{font-size:13px;color:#d9f5dc;margin-top:3px}
-.auth-note{font-size:13.5px;color:#6b7280;text-align:center;margin:0 0 16px;line-height:1.5}
-.auth-back{display:inline-flex;align-items:center;gap:4px;margin:-4px 0 12px -8px;padding:6px 10px;border:none;border-radius:10px;background:transparent;color:#1e5631;font-weight:700;font-size:14px;cursor:pointer}
-.auth-back:hover{background:#e9f8f1}
-.auth-card label{display:block;font-size:12px;font-weight:700;color:#1e5631;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
-.auth-card .input{width:100%;margin-bottom:14px;border:1px solid #cbd5e1;border-radius:12px;padding:12px 14px;background:#fff;font-size:15px;color:#111827;transition:border-color .15s ease,box-shadow .15s ease}
-.auth-card .input::placeholder{color:#94a3b8}
-.auth-card .input:focus{outline:none;border-color:#48a43f;box-shadow:0 0 0 3px rgba(72,164,63,.18)}
-.input-wrap{position:relative}
-.input-wrap .input{padding-left:54px;margin-bottom:14px}
-.input-prefix{position:absolute;top:50%;left:16px;transform:translateY(-50%);font-weight:800;color:#1e5631;pointer-events:none}
-.auth-mobile-pill{display:inline-block;background:#e9f8f1;border:1px solid #bfe8c6;color:#1e5631;font-weight:800;font-size:15px;border-radius:999px;padding:7px 18px}
-.auth-otp-input{text-align:center!important;font-size:22px!important;font-weight:800;letter-spacing:10px;padding-left:14px!important}
-.auth-otp-input::placeholder{color:#cbd5e1}
-.auth-actions{display:flex;gap:10px;justify-content:stretch;align-items:center;margin-top:10px}
-.auth-actions .btn.primary{flex:1}
-.auth-card .btn.primary{background:linear-gradient(135deg,#48a43f,#3c8c34);color:#fff;border:none;padding:13px 16px;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;transition:filter .15s ease,transform .05s ease;white-space:nowrap}
-.auth-card .btn.primary:hover:not(:disabled){filter:brightness(1.06)}
-.auth-card .btn.primary:active:not(:disabled){transform:translateY(1px)}
-.auth-card .btn.primary:disabled{opacity:.6}
-.auth-card .btn.ghost{background:#f1f5f9;color:#111827;border:none;padding:12px 16px;border-radius:12px;font-weight:600;cursor:pointer;white-space:nowrap}
-.auth-card .btn.ghost:hover{background:#e2e8f0}
 .btn{border:none;padding:8px 12px;border-radius:10px;background:#ecfdf5;color:#065f46}
-
-/* auth container & progress */
-.auth-container{display:flex;align-items:center;justify-content:center;min-height:100%;padding:20px}
-.auth-progress{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0 24px;padding:0 12px}
-.progress-step{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;z-index:1}
-.progress-step[data-step="1"] .step-num{background:#48a43f}
-.progress-step[data-step="2"] .step-num{background:#48a43f}
-.progress-step[data-step="3"] .step-num{background:#48a43f}
-.step-num{width:28px;height:28px;border-radius:50%;background:#cbd5e1;color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px;transition:all .3s ease}
-.step-label{font-size:11px;color:#6b7280;font-weight:500;white-space:nowrap;transition:color .3s ease}
-.progress-line{flex:1;height:3px;background:#e5e7eb;border-radius:999px;max-width:60px;transition:width .4s ease,background .4s ease}
-
-/* auth form */
-.auth-form{width:100%}
-.input-group{margin-bottom:16px}
-.auth-card .input.error{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.15)}
-.field-error{display:block;font-size:11px;color:#ef4444;margin-top:4px}
-.auth-error{font-size:12px;color:#ef4444;text-align:center;margin:8px 0 12px;padding:8px 12px;background:#fef2f2;border-radius:8px;border:1px solid #fecaca}
-
-/* OTP inputs */
-.otp-label{display:block;font-size:12px;font-weight:700;color:#1e5631;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;text-align:center}
-.otp-inputs{display:flex;justify-content:center;gap:8px;margin-bottom:16px}
-.otp-input{width:44px;height:52px;border:2px solid #cbd5e1;border-radius:10px;background:#fff;font-size:22px;font-weight:700;text-align:center;color:#111827;transition:all .15s ease;-webkit-text-security:disc}
-.otp-input:focus{outline:none;border-color:#48a43f;box-shadow:0 0 0 3px rgba(72,164,63,.18)}
-.otp-input.filled{border-color:#48a43f;background:#f0fdf4}
-.otp-input::placeholder{color:#cbd5e1;-webkit-text-security:none}
-@media (max-width:480px){
-  .otp-input{width:38px;height:48px;font-size:18px}
-  .progress-line{max-width:40px}
-  .step-label{font-size:10px}
-}
 
 /* media + docs */
 .msg .img{border-radius:14px;overflow:hidden;border:1px solid #e5e7eb;background:#fff;display:inline-block;max-width:100%}
@@ -3383,13 +2889,10 @@ body.no-scroll{overflow:hidden!important}
   .chat-overlay .crop-problem-section:nth-child(2){animation-delay:50ms}
   .chat-overlay .crop-problem-section:nth-child(3){animation-delay:100ms}
   .chat-overlay .crop-problem-section:nth-child(4){animation-delay:150ms}
-  .chat-overlay .auth-card{animation:av-chat-field-in .4s both}
   @keyframes av-chat-panel-in{from{transform:translateX(100%);opacity:.5}to{transform:none;opacity:1}}
   @keyframes av-chat-field-in{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 }
 @media(max-width:480px){
-  .auth-card{padding:0 18px 20px}
-  .auth-hero{margin:0 -18px 16px}
   .composer{padding:6px}
 }
       `}</style>

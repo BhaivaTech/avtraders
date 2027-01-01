@@ -105,7 +105,7 @@ app.use(
     origin: corsCheck,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token", "Cache-Control"],
   })
 );
 app.options("*", cors({ origin: corsCheck, credentials: true }));
@@ -283,6 +283,14 @@ app.use("/api/dealer", dealerRoutes);
 /* ✅ Products (public + admin CRUD) */
 const { default: productsRoutes } = await import("./src/routes/products.js");
 app.use("/api/products", productsRoutes);
+
+/* Ebook shop, purchases and admin */
+const { default: ebookRoutes } = await import("./src/routes/ebooks.js");
+app.use("/api/ebooks", ebookRoutes);
+
+/* Android apps: phones that receive notifications */
+const { default: appRoutes } = await import("./src/routes/app.js");
+app.use("/api/app", appRoutes);
 
 
 /* -------- HTTP + Socket.IO -------- */

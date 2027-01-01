@@ -3,7 +3,7 @@
 // Wraps every route that requires a logged-in farmer.
 
 import React from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 
 function isFarmerAuthed() {
   try {
@@ -14,5 +14,6 @@ function isFarmerAuthed() {
 }
 
 export default function RequireFarmer({ children }) {
-  return isFarmerAuthed() ? children : <Navigate to="/farmers" replace />;
+  const { pathname } = useLocation();
+  return isFarmerAuthed() ? children : <Navigate to={`/farmers?next=${encodeURIComponent(pathname)}`} replace />;
 }

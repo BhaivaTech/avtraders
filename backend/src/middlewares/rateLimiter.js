@@ -126,14 +126,22 @@ export function adminLoginLimiter() {
 export function apiLimiter() {
   return rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 100,
+    // One admin may answer many farmers in a few minutes.
+    max: (req) => (req.session?.admin ? 600 : 100),
+    // Mobile networks put many phones behind one IP, so a logged-in person is
+    // counted by account and strangers cannot use up their allowance.
+    keyGenerator: (req) => {
+      const farmerId = req.session?.farmer?.id || req.session?.user?.id;
+      if (req.session?.admin) return `admin:${req.session.adminEmail}`;
+      return farmerId ? `farmer:${farmerId}` : req.ip;
+    },
     skip: (req) => {
       // originalUrl includes /api even when this middleware is mounted at /api.
       const otpPath = (req.originalUrl || req.url || '').split('?')[0];
       if (req.method === 'POST' && /^\/api\/(?:auth\/(?:send-otp|resend-otp|verify-otp|login)|admin\/(?:login-start|resend-otp|verify-otp))\/?$/i.test(otpPath)) {
         return true;
       }
-      const path = req.path || req.url || '';
+      const path = otpPath;
       return path.startsWith('/api/payment/webhook') || path.startsWith('/api/phonepe/callback');
     },
     message: { ok: false, message: 'Too many requests. Please slow down.' },

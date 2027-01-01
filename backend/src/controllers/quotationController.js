@@ -4,6 +4,7 @@
 import crypto from 'crypto';
 import { pool } from '../config/db.js';
 import { sendWA } from '../services/msg91.js';
+import { notifyChat } from '../services/appNotifications.js';
 import {
   getLatestPendingQuoteByMobile,
   listPendingQuotesByMobile,
@@ -133,6 +134,7 @@ export async function uploadQuotation(req, res) {
     }
 
     ioRef?.emit('chat:new_message', { chat_id: Number(chat_id), sender_role: 'admin' });
+    notifyChat(Number(chat_id), 'admin');
     ioRef?.emit('quotes:changed', { chat_id: Number(chat_id) });
 
     return ok(res, { message_id, file_path });

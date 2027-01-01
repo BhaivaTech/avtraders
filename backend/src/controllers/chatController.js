@@ -4,6 +4,7 @@
 import path from 'path';
 import fsp from 'fs/promises';
 import { sendWA } from '../services/msg91.js';
+import { notifyChat } from '../services/appNotifications.js';
 import { pool } from '../config/db.js';
 import { sendEmail } from '../utils/email.js';
 import {
@@ -169,6 +170,7 @@ export async function postMessage(req, res) {
     }
 
     ioRef?.emit('chat:new_message', { chat_id: chat.id });
+    notifyChat(chat.id, sender_role);
     res.json({ ok: true, message: { id: messageId, chat_id: chat.id, file_path, mime_type, duration_seconds, kind } });
   } catch (e) {
     console.error('chat/message error:', e);
@@ -350,6 +352,7 @@ export async function sendLR(req, res) {
     }
 
     ioRef?.emit('chat:new_message', { chat_id });
+    notifyChat(chat_id, 'admin');
     ioRef?.emit('chat:status', { chat_id, status: 'SENT' });
     res.json({ ok: true, message_id: messageId });
   } catch (e) {

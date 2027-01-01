@@ -9,6 +9,11 @@ const JWT_SECRET = process.env.JWT_SECRET;
 // Fixed 12h admin session — never renewed on activity.
 const ADMIN_SESSION_MS = Number(process.env.ADMIN_SESSION_MAX_AGE_MS || 12 * 60 * 60 * 1000);
 const FARMER_SESSION_MS = Number(process.env.FARMER_SESSION_MAX_AGE_MS || 12 * 60 * 60 * 1000);
+// The farmer app stays logged in on the farmer's own phone.
+const FARMER_APP_SESSION_MS = Number(process.env.FARMER_APP_SESSION_MAX_AGE_MS || 90 * 24 * 60 * 60 * 1000);
+
+/** Session length for a farmer: long in the app, `webMs` in a browser. */
+export const farmerSessionMs = (req, webMs = FARMER_SESSION_MS) => (req.session?.farmerApp ? FARMER_APP_SESSION_MS : webMs);
 
 /* ------------------------------------------------------------------ */
 /*  Admin session guard                                                  */
@@ -76,7 +81,7 @@ export function requireUserId(req) {
     const err = new Error('NOT_AUTHENTICATED');
     throw err;
   }
-  req.session.cookie.maxAge = FARMER_SESSION_MS;
+  req.session.cookie.maxAge = farmerSessionMs(req);
   return id;
 }
 
@@ -86,7 +91,7 @@ export function requireUserId(req) {
 
 export function requireFarmerSession(req, res, next) {
   if (req.session?.farmer?.id || req.session?.user?.id) {
-    req.session.cookie.maxAge = FARMER_SESSION_MS;
+    req.session.cookie.maxAge = farmerSessionMs(req);
     return next();
   }
   return res.status(401).json({ ok: false, message: 'Login required' });
@@ -95,7 +100,7 @@ export function requireFarmerSession(req, res, next) {
 export function requireFarmerOrAdminSession(req, res, next) {
   if (req.session?.admin) return next();
   if (req.session?.farmer?.id || req.session?.user?.id) {
-    req.session.cookie.maxAge = FARMER_SESSION_MS;
+    req.session.cookie.maxAge = farmerSessionMs(req);
     return next();
   }
   return res.status(401).json({ ok: false, message: 'Authentication required' });

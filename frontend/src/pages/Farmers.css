@@ -37,7 +37,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple
 .body{flex:1;display:flex;flex-direction:column;min-height:0}
 .thread{flex:1;min-height:0;overflow:auto;padding:14px 12px 6px}
 .down-fab{position:absolute;right:16px;bottom:94px;border:none;background:var(--brand);color:#fff;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.18)}
-.auth-card{background:var(--panel);box-shadow:var(--shadow);border-radius:20px;margin:auto;padding:20px;min-width:300px;max-width:440px;width:90%}
 
 /* Messages */
 .msg{display:flex;margin:8px 0}
@@ -276,3 +275,5 @@ body.chat-fullscreen header.site-nav { display: none !important; }
     max-height: 70vh !important;
   }
 }
+
+.farmer-ebooks-link{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border:1px solid currentColor;border-radius:999px;color:inherit;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}

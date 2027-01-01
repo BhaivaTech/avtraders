@@ -1389,8 +1389,5 @@ html[data-theme="dark"] .skeleton {
   padding-inline:0;
 }
 .container #main .policy-container { border-radius:12px; }
-@media(min-width:901px) {
-  .container #main .h-hero { grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); }
-}
 
 

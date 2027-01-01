@@ -102,6 +102,7 @@ export const adminLoginStartSchema = z.object({
 export const adminVerifyOtpSchema = z.object({
   email: z.string().trim().toLowerCase().email('Invalid email format'),
   code: otpCodeSchema,
+  force: z.boolean().optional(), // log out the other device
 });
 
 export const adminResendOtpSchema = z.object({

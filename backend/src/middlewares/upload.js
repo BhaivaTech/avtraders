@@ -159,3 +159,37 @@ export const announcementUpload = multer({
     cb(null, true);
   },
 });
+
+/* ------------------------------------------------------------------ */
+/*  Ebook upload: PDF is private, cover image is public                  */
+/* ------------------------------------------------------------------ */
+
+export const EBOOK_DIR = path.join(PRIVATE_UPLOAD_ROOT, 'ebooks');
+const ebookCoverDir = path.join(process.cwd(), 'uploads', 'ebook-covers');
+fs.mkdirSync(EBOOK_DIR, { recursive: true });
+fs.mkdirSync(ebookCoverDir, { recursive: true });
+
+const EBOOK_MIME = {
+  pdf: new Map([['application/pdf', '.pdf']]),
+  pdf_kn: new Map([['application/pdf', '.pdf']]),
+  cover: new Map([['image/jpeg', '.jpg'], ['image/png', '.png'], ['image/webp', '.webp']]),
+};
+
+const ebookFields = multer({
+  storage: multer.diskStorage({
+    destination: (_req, file, cb) => cb(null, file.fieldname === 'cover' ? ebookCoverDir : EBOOK_DIR),
+    filename: (_req, file, cb) => cb(null, secureFilename(EBOOK_MIME[file.fieldname], file)),
+  }),
+  limits: { fileSize: 45 * 1024 * 1024, files: 3 }, // nginx allows 50 MB per request
+  fileFilter: (_req, file, cb) => {
+    if (EBOOK_MIME[file.fieldname]?.has(file.mimetype)) return cb(null, true);
+    cb(Object.assign(new Error('Upload the book as a PDF and the cover as JPG, PNG or WebP'), { status: 400 }));
+  },
+}).fields([{ name: 'pdf', maxCount: 1 }, { name: 'pdf_kn', maxCount: 1 }, { name: 'cover', maxCount: 1 }]);
+
+export function ebookUpload(req, res, next) {
+  ebookFields(req, res, (err) => {
+    if (err?.code === 'LIMIT_FILE_SIZE') return next(Object.assign(new Error('Files must be 45 MB or smaller'), { status: 400 }));
+    next(err);
+  });
+}
