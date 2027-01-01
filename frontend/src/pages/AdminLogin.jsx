@@ -1,385 +1,232 @@
-import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+// src/pages/AdminLogin.jsx
+// Admin login: email and password, then a 6-digit code sent by email.
+// Shares its look (fl- classes) with the farmer login.
+
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
+import '../components/FarmerLogin.css';
+import './AdminLogin.css';
 
 const ADMIN_AUTH_KEY = 'adminAuth';
 
-/* ── Icons ──────────────────────────────────────────────── */
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+/** Problems that read the same on both steps; null when the step has its own words for it. */
+function commonError(err) {
+  if (!err?.response) return 'We could not reach the server. Check your internet and try again.';
+  if (err.response.status === 429) return err.response.data?.message || 'Too many tries. Please wait a little and try again.';
+  return null;
+}
+
 function EyeIcon({ open }) {
-  return open ? (
-    <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-      <circle cx="12" cy="12" r="3"/>
-    </svg>
-  ) : (
-    <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-      <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/>
-      <path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/>
-      <line x1="1" y1="1" x2="23" y2="23"/>
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
+      {!open && <line x1="3" y1="3" x2="21" y2="21" />}
     </svg>
   );
 }
 
-/* ── Inline CSS ─────────────────────────────────────────── */
-const CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-  .al-shell {
-    position: fixed; inset: 0;
-    display: flex; align-items: center; justify-content: center;
-    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-    font-family: 'Inter', system-ui, sans-serif;
-  }
-  .al-card {
-    width: 100%; max-width: 400px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 40px 32px;
-    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
-    animation: al-card-in .4s ease-out;
-  }
-  @keyframes al-card-in {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .al-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
-  .al-logo-icon {
-    width: 40px; height: 40px; border-radius: 10px;
-    background: #16a34a;
-    display: flex; align-items: center; justify-content: center;
-    color: #fff;
-    box-shadow: 0 4px 10px rgba(22, 163, 74, 0.2);
-  }
-  .al-logo-text { color: #0f172a; }
-  .al-logo-text strong { display: block; font-size: 15px; font-weight: 700; }
-  .al-logo-text span { font-size: 11px; color: #64748b; }
-
-  .al-notice {
-    background: #fef9c3; border: 1px solid #fde047;
-    border-radius: 8px; padding: 12px 14px; margin-bottom: 20px;
-    font-size: 13px; line-height: 1.5; color: #713f12;
-  }
-
-  .al-title { margin: 0 0 4px; font-size: 22px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px; }
-  .al-subtitle { margin: 0 0 24px; font-size: 14px; color: #64748b; }
-
-  .al-label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px; }
-  .al-input-wrap { position: relative; margin-bottom: 16px; }
-  .al-input-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
-  .al-input {
-    width: 100%; box-sizing: border-box;
-    padding: 12px 42px 12px 42px;
-    background: #ffffff; border: 1px solid #cbd5e1;
-    border-radius: 8px; font-size: 14px; font-family: inherit; color: #0f172a; outline: none;
-    transition: border-color .2s, box-shadow .2s;
-  }
-  .al-eye {
-    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-    background: none; border: none; cursor: pointer;
-    padding: 8px; display: flex; align-items: center; justify-content: center;
-    color: #94a3b8; border-radius: 6px;
-    transition: color .15s, background .15s;
-  }
-  .al-eye:hover { color: #16a34a; background: #f0fdf4; }
-  .al-input::placeholder { color: #94a3b8; }
-  .al-input:focus { border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15); }
-  .al-input:disabled { background: #f8fafc; color: #64748b; opacity: .7; }
-
-  .al-btn {
-    width: 100%; padding: 12px;
-    background: #16a34a;
-    color: #fff; border: none; border-radius: 8px;
-    font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer;
-    transition: background .2s, transform .1s;
-    margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px;
-  }
-  .al-btn:hover:not(:disabled) { background: #15803d; }
-  .al-btn:active:not(:disabled) { transform: scale(0.98); }
-  .al-btn:disabled { opacity: .6; cursor: not-allowed; }
-
-  .al-err {
-    display: flex; align-items: flex-start; gap: 8px;
-    background: #fef2f2; border: 1px solid #fecaca;
-    border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;
-    font-size: 13px; color: #dc2626; line-height: 1.4;
-  }
-  .al-ok {
-    display: flex; align-items: flex-start; gap: 8px;
-    background: #f0fdf4; border: 1px solid #bbf7d0;
-    border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;
-    font-size: 13px; color: #15803d; line-height: 1.4;
-  }
-
-  .al-hint { font-size: 12px; color: #64748b; margin: 12px 0 0; text-align: center; }
-  .al-hint b { color: #334155; }
-  .al-link { background: none; border: none; color: #16a34a; cursor: pointer; padding: 0; font-size: 12px; text-decoration: underline; font-family: inherit; }
-
-  .al-divider { display: flex; align-items: center; gap: 10px; margin: 20px 0; color: #94a3b8; font-size: 12px; }
-  .al-divider::before, .al-divider::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
-
-  @keyframes al-spin { to { transform: rotate(360deg); } }
-  .al-spin { animation: al-spin .8s linear infinite; display: inline-block; }
-  .al-footer { margin-top: 24px; text-align: center; font-size: 11px; color: #94a3b8; }
-`;
-
 export default function AdminLogin() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const from = location.state?.from || '/admin/dashboard';
+  const from = useLocation().state?.from || '/admin/dashboard';
 
-  const [email, setEmail]       = useState('');
+  const [step, setStep] = useState('password'); // password | code
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPass, setShowPass] = useState(false);
-  const [otpCode, setOtpCode]   = useState('');
-  const [otpSent, setOtpSent]   = useState(false);
-  const [otpTTL, setOtpTTL]     = useState(0);
+  const [showPassword, setShowPassword] = useState(false);
+  const [code, setCode] = useState('');
+  const [expiresAt, setExpiresAt] = useState(0);
+  const [left, setLeft] = useState(0);
   const [otherSession, setOtherSession] = useState(false);
-  const [msg, setMsg]           = useState('');
-  const [msgType, setMsgType]   = useState('err');
-  const [busy, setBusy]         = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const working = useRef(false);
+  const formRef = useRef(null);
 
-  async function startLogin(e) {
-    e?.preventDefault();
-    setMsg('');
+  // Counts down from the clock, so a new code or a sleeping tab never skews it.
+  useEffect(() => {
+    if (!expiresAt) return undefined;
+    const tick = () => setLeft(Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000)));
+    tick();
+    const timer = setInterval(tick, 500);
+    return () => clearInterval(timer);
+  }, [expiresAt]);
+
+  const expired = step === 'code' && left === 0;
+
+  async function run(task, explain) {
+    if (working.current) return;
+    working.current = true;
+    setBusy(true);
+    setError('');
+    setNotice('');
     try {
-      setBusy(true);
-      const r = await api.post('/admin/login-start', { email, password }, { withCredentials: true });
-      if (r?.data?.ok) {
-        setOtpSent(true);
-        setOtpCode('');
-        setOtherSession(!!r.data.existing_session);
-        const ttl = Number(r.data.ttl || 60);
-        setOtpTTL(ttl);
-        setMsg(`OTP sent to ${email.trim().toLowerCase()}. Valid for ${ttl} seconds.`);
-        setMsgType('ok');
-        const t = setInterval(() => setOtpTTL((p) => { if (p <= 1) { clearInterval(t); return 0; } return p - 1; }), 1000);
-      } else {
-        setMsg('Login failed.'); setMsgType('err');
-      }
+      await task();
     } catch (err) {
-      setMsg(err?.response?.status === 401 ? 'Incorrect email or password.' : 'Server error — could not send OTP.');
-      setMsgType('err');
+      console.error('[AdminLogin]', err);
+      setError(commonError(err) || explain(err));
     } finally {
+      working.current = false;
       setBusy(false);
     }
   }
 
-  async function verifyOtp(e) {
-    e?.preventDefault();
-    setMsg('');
-
-    // Single-session enforcement: if another browser/device is active,
-    // ask before clearing it. Declining aborts the login here.
-    let force = false;
-    if (otherSession) {
-      force = window.confirm(
-        'This account is already logged in on another browser or device.\n\n' +
-        'Clear that session and log in here instead?'
-      );
-      if (!force) {
-        setMsg('Login cancelled. The other session stays active.');
-        setMsgType('err');
-        return;
-      }
-    }
-
-    try {
-      setBusy(true);
-      const r = await api.post(
-        '/admin/verify-otp',
-        { email, code: otpCode, force },
-        { withCredentials: true }
-      );
-      if (r?.data?.conflict) {
-        setOtherSession(true);
-        setMsg(r.data.message || 'Already logged in elsewhere.');
-        setMsgType('err');
-        return;
-      }
-      if (r?.data?.ok) {
-        localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify({ ts: Date.now(), email }));
-        navigate(from, { replace: true });
-      } else {
-        setMsg('Invalid or expired OTP.'); setMsgType('err');
-      }
-    } catch {
-      setMsg('Invalid or expired OTP.'); setMsgType('err');
-    } finally {
-      setBusy(false);
-    }
+  function codeSent(ttl) {
+    const seconds = Number(ttl) || 60;
+    setCode('');
+    setLeft(seconds);
+    setExpiresAt(Date.now() + seconds * 1000);
   }
 
-  const expired = otpSent && otpTTL === 0;
+  function backToPassword() {
+    setStep('password');
+    setCode('');
+    setExpiresAt(0);
+    setNotice('');
+    setError('');
+  }
+
+  function submitPassword(e) {
+    e.preventDefault();
+    // Read the boxes themselves: a browser can fill in a saved login without telling the page.
+    const typedEmail = e.currentTarget.elements.email.value.trim();
+    const typedPassword = e.currentTarget.elements.password.value;
+    setEmail(typedEmail);
+    setPassword(typedPassword);
+    if (!typedEmail || !typedPassword) {
+      setError('Enter your email and password.');
+      e.currentTarget.elements[typedEmail ? 'password' : 'email'].focus();
+      return undefined;
+    }
+    return run(async () => {
+      const { data } = await api.post('/admin/login-start', { email: typedEmail, password: typedPassword }, { withCredentials: true });
+      setOtherSession(!!data.existing_session);
+      codeSent(data.ttl);
+      setStep('code');
+    }, (err) => ([400, 401].includes(err.response.status) ? 'Wrong email or password.' : 'We could not send the code. Please try again.'));
+  }
+
+  function verify(value) {
+    if (value.length !== 6) return setError('Enter the 6-digit code.');
+    return run(async () => {
+      const { data } = await api.post('/admin/verify-otp', { email, code: value, force: otherSession }, { withCredentials: true });
+      if (data.conflict) { setOtherSession(true); return; }
+      localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify({ ts: Date.now(), email }));
+      navigate(from, { replace: true });
+    }, (err) => {
+      setCode('');
+      formRef.current?.elements.code?.focus();
+      const reason = err.response.data?.error;
+      if (reason === 'no-preauth') { backToPassword(); return 'Please log in again.'; }
+      if (reason === 'OTP expired') return 'This code has expired. Send a new one.';
+      return err.response.status === 401 ? 'Wrong code. Please check your email and try again.' : 'We could not log you in. Please try again.';
+    });
+  }
+
+  function changeCode(raw) {
+    const value = raw.replace(/\D/g, '').slice(0, 6);
+    setCode(value);
+    setError('');
+    // Logging out another device is always a deliberate press of the button.
+    if (value.length === 6 && !otherSession) verify(value);
+  }
+
+  const resend = () => run(async () => {
+    const { data } = await api.post('/admin/resend-otp', { email }, { withCredentials: true });
+    codeSent(data.ttl);
+    setNotice('We sent a new code. Use the newest email.');
+    formRef.current?.elements.code?.focus();
+  }, (err) => {
+    if (err.response.status === 401) { backToPassword(); return 'Please log in again.'; }
+    return 'We could not send a new code. Please try again.';
+  });
+
+  const errorId = error ? 'al-error' : undefined;
 
   return (
-    <>
-      <style>{CSS}</style>
+    <div className="fl-page al-page">
+      <div className="fl">
+        <aside className="fl-side">
+          <img src="/1234.png" alt="" width="64" height="64" />
+          <p className="fl-brand">AV Traders Agri Clinic</p>
+          <p className="fl-headline">Clinic office, <em>all in one place.</em></p>
+          <ul>
+            <li>Answer farmers and send quotations</li>
+            <li>See payments and ebook sales</li>
+            <li>Update products and announcements</li>
+          </ul>
+        </aside>
 
-      <div className="al-shell">
-        <div className="al-card">
-          {/* Notice */}
-          <div className="al-notice">
-            <b>Office Use Only</b><br />
-            Farmers: use the <a href="/farmers">Clinic section</a> for chat and messages.
+        <section className="fl-panel" aria-labelledby="al-title">
+          <div className="fl-steps">
+            {step === 'code'
+              ? <button type="button" className="fl-link" disabled={busy} onClick={() => backToPassword()}>← Back</button>
+              : <span className="al-badge">Office use only</span>}
+            <span>Step {step === 'code' ? 2 : 1} of 2</span>
           </div>
 
-          {/* Logo row */}
-          <div className="al-logo">
-            <div className="al-logo-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2C7 2 3 7 3 12c0 3 1.5 5 4 6 1 .4 2 .5 3 .5V21h4v-2.5c1 0 2-.1 3-.5 2.5-1 4-3 4-6 0-5-4-10-9-10z" fill="#fff"/>
-                <path d="M12 4v14M8 7c1.5 2 3 5 4 9M16 7c-1.5 2-3 5-4 9" stroke="rgba(22, 163, 74, 0.6)" strokeWidth="1.2" fill="none" strokeLinecap="round"/>
-              </svg>
-            </div>
-            <div className="al-logo-text">
-              <strong>AV Traders</strong>
-              <span>Agri Clinic Admin</span>
-            </div>
-          </div>
+          {step === 'password' ? (
+            <>
+              <h1 id="al-title">Admin login</h1>
+              <p className="fl-text">Enter your email and password. We will then email you a 6-digit code.</p>
+              <form onSubmit={submitPassword} noValidate>
+                <label className="fl-label" htmlFor="al-email">Email</label>
+                <input id="al-email" name="email" className="fl-input" type="email" autoComplete="username" placeholder="you@example.com"
+                  value={email} aria-invalid={!!error} aria-describedby={errorId}
+                  onChange={(e) => { setEmail(e.target.value); setError(''); }} />
 
-          <h1 className="al-title">{otpSent && !expired ? 'Enter OTP' : 'Admin Login'}</h1>
-          <p className="al-subtitle">
-            {otpSent && !expired
-              ? 'Check your email for the one-time code'
-              : 'Sign in to manage your agri portal'}
-          </p>
-
-          {/* ── Step 1: email + password ── */}
-          {(!otpSent || expired) && (
-            <form onSubmit={startLogin}>
-              <label className="al-label">Email Address</label>
-              <div className="al-input-wrap">
-                <span className="al-input-icon">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <rect x="2" y="4" width="20" height="16" rx="3" stroke="currentColor" strokeWidth="2"/>
-                    <path d="M2 8l10 6 10-6" stroke="currentColor" strokeWidth="2" fill="none"/>
-                  </svg>
-                </span>
-                <input
-                  className="al-input"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@example.com"
-                  autoComplete="username"
-                  type="email"
-                />
-              </div>
-
-              <label className="al-label">Password</label>
-              <div className="al-input-wrap">
-                <span className="al-input-icon">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" strokeWidth="2"/>
-                    <path d="M7 11V7a5 5 0 0110 0v4" stroke="currentColor" strokeWidth="2" fill="none"/>
-                  </svg>
-                </span>
-                <input
-                  className="al-input"
-                  type={showPass ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  autoComplete="current-password"
-                />
-                <button
-                  type="button"
-                  className="al-eye"
-                  onClick={() => setShowPass((s) => !s)}
-                  aria-label={showPass ? 'Hide password' : 'Show password'}
-                  title={showPass ? 'Hide password' : 'Show password'}
-                  tabIndex={-1}
-                >
-                  <EyeIcon open={showPass} />
-                </button>
-              </div>
-
-              {msg && (
-                <div className={msgType === 'ok' ? 'al-ok' : 'al-err'}>
-                  <span>{msgType === 'ok' ? '✅' : '⚠️'}</span>
-                  <span>{msg}</span>
+                <label className="fl-label al-gap" htmlFor="al-password">Password</label>
+                <div className="al-password">
+                  <input id="al-password" name="password" className="fl-input" type={showPassword ? 'text' : 'password'} autoComplete="current-password"
+                    value={password} aria-invalid={!!error} aria-describedby={errorId}
+                    onChange={(e) => { setPassword(e.target.value); setError(''); }} />
+                  <button type="button" onClick={() => setShowPassword((s) => !s)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                    <EyeIcon open={showPassword} />
+                  </button>
                 </div>
-              )}
 
-              <button className="al-btn" disabled={busy || !email || !password} type="submit">
-                {busy
-                  ? <><span className="al-spin">⏳</span> Sending OTP…</>
-                  : <>Continue</>}
-              </button>
-              <p className="al-hint">OTP is required for every login. The expiry appears after sending.</p>
-            </form>
+                {error && <p className="fl-error" id="al-error" role="alert">{error}</p>}
+                <button className="fl-submit" type="submit" disabled={busy}>{busy ? 'Sending code…' : 'Continue'}</button>
+              </form>
+              <p className="fl-resend">Are you a farmer? <Link className="fl-link" to="/farmers">Go to farmer login</Link></p>
+            </>
+          ) : (
+            <>
+              <h1 id="al-title">Check your email</h1>
+              <p className="fl-text">We sent a 6-digit code to <strong className="al-email">{email}</strong></p>
+              <form ref={formRef} onSubmit={(e) => { e.preventDefault(); verify(code); }} noValidate>
+                {otherSession && (
+                  <p className="al-warn">This account is open on another browser or device. Logging in here will log it out there.</p>
+                )}
+                <label className="fl-label" htmlFor="al-code">6-digit code</label>
+                {/* One real input, drawn as six boxes, so autofill, paste and backspace just work. */}
+                <div className={`fl-code ${error ? 'is-invalid' : ''}`}>
+                  <input id="al-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus
+                    value={code} readOnly={busy} aria-invalid={!!error} aria-describedby={errorId}
+                    onChange={(e) => changeCode(e.target.value)}
+                    onPaste={(e) => { e.preventDefault(); changeCode(e.clipboardData.getData('text')); }} />
+                  {Array.from({ length: 6 }, (_, i) => (
+                    <span key={i} aria-hidden="true" className={i === Math.min(code.length, 5) ? 'is-next' : undefined}>{code[i] || ''}</span>
+                  ))}
+                </div>
+                <p className={`al-time${expired ? ' over' : ''}`}>{expired ? 'This code has expired.' : <>Code works for <b>{clock(left)}</b></>}</p>
+                {error && <p className="fl-error" id="al-error" role="alert">{error}</p>}
+                <p className="fl-notice" role="status">{notice}</p>
+                {expired
+                  ? <button className="fl-submit" type="button" disabled={busy} onClick={resend}>{busy ? 'Sending code…' : 'Send a new code'}</button>
+                  : <button className="fl-submit" type="submit" disabled={busy || code.length !== 6}>{busy ? 'Please wait…' : otherSession ? 'Log out there and log in here' : 'Log in'}</button>}
+                {!expired && (
+                  <p className="fl-resend">Didn’t get it? Check spam, or <button type="button" className="fl-link" disabled={busy} onClick={resend}>send a new code</button></p>
+                )}
+              </form>
+            </>
           )}
-
-          {/* ── Step 2: OTP verify ── */}
-          {otpSent && !expired && (
-            <form onSubmit={verifyOtp}>
-              {otherSession && (
-                <div className="al-notice" style={{ marginBottom: 14 }}>
-                  <b>Session active elsewhere</b><br />
-                  Verifying will ask to clear the other browser/device session.
-                </div>
-              )}
-              <label className="al-label">Email</label>
-              <div className="al-input-wrap">
-                <span className="al-input-icon">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <rect x="2" y="4" width="20" height="16" rx="3" stroke="currentColor" strokeWidth="2"/>
-                    <path d="M2 8l10 6 10-6" stroke="currentColor" strokeWidth="2" fill="none"/>
-                  </svg>
-                </span>
-                <input className="al-input" value={email} disabled />
-              </div>
-
-              <div className="al-divider">OTP Verification</div>
-
-              <label className="al-label">6-Digit OTP Code</label>
-              <div className="al-input-wrap">
-                <span className="al-input-icon">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 1l3 6 6 .75-4.5 4.25L17.5 18 12 15l-5.5 3 1-5.5L3 8.5 9 7z"
-                      stroke="currentColor" strokeWidth="2" fill="none" strokeLinejoin="round"/>
-                  </svg>
-                </span>
-                <input
-                  className="al-input"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={6}
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="Enter 6-digit code"
-                  autoFocus
-                />
-              </div>
-
-              <p className="al-hint">
-                Expires in <b>{String(Math.floor(otpTTL / 60)).padStart(2, '0')}:{String(otpTTL % 60).padStart(2, '0')}</b>.{' '}
-                <button type="button" className="al-link" onClick={startLogin} disabled={busy}>
-                  Resend OTP
-                </button>
-              </p>
-
-              {msg && (
-                <div className={msgType === 'ok' ? 'al-ok' : 'al-err'} style={{ marginTop: 10 }}>
-                  <span>{msgType === 'ok' ? '✅' : '⚠️'}</span>
-                  <span>{msg}</span>
-                </div>
-              )}
-
-              <button className="al-btn" disabled={busy || otpCode.length !== 6} type="submit"
-                style={{ marginTop: 12 }}>
-                {busy
-                  ? <><span className="al-spin">⏳</span> Verifying…</>
-                  : <>Verify &amp; Enter</>}
-              </button>
-            </form>
-          )}
-
-          <div className="al-footer">
-            AV Traders Agri Clinic &nbsp;·&nbsp; Admin Portal
-          </div>
-        </div>
+        </section>
       </div>
-    </>
+    </div>
   );
 }

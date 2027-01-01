@@ -1,0 +1,18 @@
+/* Admin login: what differs from the farmer login (FarmerLogin.css).
+   Everything starts with .al-page so it wins whichever file loads last. */
+.fl-page.al-page { position: fixed; inset: 0; }
+.al-page .al-badge { padding: 5px 12px; border-radius: 999px; background: #eaf2e0; color: #2f5a37; font-weight: 600; }
+.al-page .al-gap { margin-top: 18px; }
+.al-page .al-password { position: relative; }
+.al-page .al-password .fl-input { padding-right: 56px; }
+.al-page .al-password button { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 11px; background: none; color: #5a6852; cursor: pointer; }
+.al-page .al-password button:hover { background: #f3f7ec; color: #2f5a37; }
+.al-page .al-password button:focus-visible { outline: 3px solid #83a05e; outline-offset: 0; }
+.al-page .fl-text .al-email { white-space: normal; overflow-wrap: anywhere; }
+.al-page .al-warn { margin: 0 0 20px; padding: 12px 14px; border: 1px solid #ecd9a4; border-radius: 12px; background: #fdf6e3; color: #6b4e0e; font-size: 14px; line-height: 1.5; }
+.al-page .al-time { margin: 12px 0 0; color: #5a6852; font-size: 14px; }
+.al-page .al-time b { color: #253e2a; font-variant-numeric: tabular-nums; }
+.al-page .al-time.over { color: #8f2d1f; font-weight: 600; }
+/* Chrome paints saved logins pale blue; keep them on the page's own white. */
+.al-page .fl-input:-webkit-autofill { -webkit-text-fill-color: #1c3323; box-shadow: 0 0 0 40px #fff inset; }
+.al-page .fl-input:-webkit-autofill:focus { box-shadow: 0 0 0 40px #fff inset, 0 0 0 4px #83a05e33; }
