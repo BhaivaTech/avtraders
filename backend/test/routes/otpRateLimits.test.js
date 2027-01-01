@@ -44,6 +44,16 @@ describe('farmer and admin OTP login rate limits', () => {
     }
   });
 
+  it('stops guessing a farmer’s WhatsApp code after 10 tries', async () => {
+    const guess = (mobile, n) => request(app).post('/api/auth/verify-otp').send({ mobile, code: String(100000 + n) });
+    for (let n = 0; n < 10; n++) expect((await guess('9000000001', n)).body.message).toBe('Invalid OTP');
+    // Writing the number differently does not give more tries.
+    const blocked = await guess('90000 00001', 10);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.message).toMatch(/15 minutes/);
+    expect((await guess('9000000002', 0)).status).toBe(400);
+  });
+
   it('has no farmer login that skips the WhatsApp code', async () => {
     _seed('users', [{ mobile: '9123456789', name: 'Farmer', is_verified: 1, role: 'farmer' }]);
     const visitor = request.agent(app);

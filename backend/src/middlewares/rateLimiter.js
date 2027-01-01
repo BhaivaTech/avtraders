@@ -206,7 +206,7 @@ export function farmerOtpVerifyByMobileLimiter() {
     bucket: 'farmer-otp-verify',
     windowMs: 15 * 60 * 1000,
     max: 10,
-    message: 'Too many verification attempts for this number. Please wait 15 minutes.',
+    message: 'Too many tries for this number. Please wait 15 minutes, then ask for a new code.',
     extractId: (req) => req.body?.mobile,
   });
 }

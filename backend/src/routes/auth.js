@@ -11,7 +11,7 @@ import {
 } from '../controllers/authController.js';
 import { requireFarmerSession } from '../middlewares/auth.js';
 import { validateBody } from '../middlewares/validate.js';
-import { farmerOtpSendByMobileLimiter } from '../middlewares/rateLimiter.js';
+import { farmerOtpSendByMobileLimiter, farmerOtpVerifyByMobileLimiter } from '../middlewares/rateLimiter.js';
 import {
   sendOtpSchema,
   verifyOtpSchema,
@@ -37,6 +37,7 @@ router.post(
 router.post(
   '/verify-otp',
   validateBody(verifyOtpSchema),
+  farmerOtpVerifyByMobileLimiter(),
   verifyOtp
 );
 router.get('/farmer-profile', requireFarmerSession, getFarmerProfileSelf);
