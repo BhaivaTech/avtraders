@@ -1,1 +1,110 @@
-.dealer-admin{padding:24px;color:var(--admin-text,#172b1c);max-width:1400px;margin:auto}.dealer-admin header{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:24px}.dealer-admin h1{margin:4px 0;font-size:30px}.dealer-admin header p{color:#56704f;margin:0}.dealer-admin-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}.dealer-admin-card{background:white;border:1px solid #dde5db;border-radius:16px;padding:24px;margin-bottom:20px}.dealer-admin h2{margin-top:0}.dealer-admin button{background:#32611c;color:white;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;margin:6px}.dealer-admin button:disabled{opacity:.5;cursor:default}.dealer-admin input,.dealer-admin textarea,.dealer-admin select{padding:10px;border:1px solid #cbd5c7;border-radius:8px;max-width:100%;box-sizing:border-box}.dealer-admin label{display:block;margin:12px 0}.dealer-admin input[type=file],.dealer-admin textarea{display:block;width:100%;margin-top:8px}.dealer-admin-table{overflow-x:auto}.dealer-admin table{width:100%;border-collapse:collapse;margin-top:18px}.dealer-admin td,.dealer-admin th{padding:12px 8px;text-align:left;border-bottom:1px solid #e7ebe4}.dealer-admin li{margin:12px 0;overflow-wrap:anywhere}.dealer-admin dl>div{display:grid;grid-template-columns:140px 1fr;padding:8px 0}.dealer-admin dt{font-weight:700}.dealer-admin dd{margin:0;overflow-wrap:anywhere}.dealer-admin-error{background:#fff0ed;color:#9c2716;padding:12px;border-radius:8px}.dealer-admin-decision{border-top:1px solid #ddd;margin-top:24px;padding-top:18px}.dealer-admin button:focus-visible{outline:3px solid #9bc778;outline-offset:2px}@media(max-width:900px){.dealer-admin-grid{grid-template-columns:1fr}.dealer-admin{padding:12px}.dealer-admin header{align-items:start;flex-direction:column}.dealer-admin-card{padding:16px}}
+/* Dealers (/admin/dealers): list on the left, the chosen dealer on the right. */
+.dl-page {
+  --dl-ink: #1d3326;
+  --dl-soft: #5c6f60;
+  --dl-line: #e1e9dc;
+  --dl-brand: #2c6a40;
+  color: var(--dl-ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dl-page h1, .dl-page h2 { margin: 0; color: var(--dl-ink); font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; line-height: 1.15; letter-spacing: 0; overflow-wrap: anywhere; }
+.dl-page h1 { font-size: 32px; }
+.dl-page h2 { font-size: 26px; }
+.dl-page h3 { margin: 26px 0 10px; color: var(--dl-ink); font-size: 16px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.dl-page p { margin: 0; }
+.dl-page ul, .dl-page ol { margin: 0; padding: 0; list-style: none; }
+.dl-page button { font-family: inherit; }
+.dl-page button:focus-visible, .dl-page a:focus-visible { outline: 2px solid var(--dl-brand); outline-offset: 2px; }
+.dl-page a { color: var(--dl-brand); font-weight: 600; }
+.dl-page .dl-soft { color: var(--dl-soft); }
+
+.dl-head { margin-bottom: 20px; }
+.dl-head p { margin-top: 4px; }
+
+.dl-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 16px; }
+.dl-tabs { display: flex; gap: 4px; padding: 4px; background: #fff; border: 1px solid var(--dl-line); border-radius: 12px; }
+.dl-tabs button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--dl-soft); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.dl-tabs button:hover { background: #edf4e9; color: var(--dl-brand); }
+.dl-tabs button[aria-pressed='true'] { background: var(--dl-brand); color: #fff; }
+.dl-tabs span { font-size: 13px; font-variant-numeric: tabular-nums; }
+.dl-tabs .due { min-width: 22px; padding: 1px 6px; border-radius: 99px; background: #ffe2a3; color: #5b3a00; font-weight: 700; text-align: center; }
+.dl-page .dl-search { flex: 0 1 320px; min-width: 0; min-height: 48px; padding: 0 14px; background: #fff; border: 1px solid #c9d6c3; border-radius: 12px; color: var(--dl-ink); font: inherit; }
+.dl-page .dl-search::placeholder { color: #6a7a6d; }
+.dl-page .dl-search:focus-visible { outline: 2px solid var(--dl-brand); outline-offset: 1px; }
+
+.dl-grid { display: grid; grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr); gap: 18px; align-items: start; }
+.dl-list, .dl-detail { min-width: 0; background: #fff; border: 1px solid var(--dl-line); border-radius: 16px; }
+.dl-list { overflow: hidden; }
+.dl-list li + li { border-top: 1px solid var(--dl-line); }
+.dl-row { display: grid; gap: 3px; width: 100%; padding: 14px 18px; border: 0; background: none; color: var(--dl-ink); font-size: 14px; line-height: 1.45; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.dl-row:hover { background: #f5f9f2; }
+.dl-row[aria-current] { background: #e7f1e2; }
+.dl-page .dl-row:focus-visible { outline-offset: -3px; border-radius: 12px; }
+.dl-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.dl-row-top > :last-child:not(:first-child) { flex: none; font-size: 13px; }
+.dl-row strong { font-size: 16px; }
+.dl-empty { padding: 44px 24px; color: var(--dl-soft); text-align: center; }
+.dl-empty h2 { margin-bottom: 6px; }
+.dl-empty p { max-width: 40ch; margin-inline: auto; }
+
+.dl-status { flex: none; padding: 3px 10px; border-radius: 99px; background: #fff0cf; color: #6b4500; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.dl-status.approved { background: #dff0d8; color: #1f5a30; }
+.dl-status.rejected { background: #fde5e1; color: #97261a; }
+
+.dl-detail { padding: 24px; }
+.dl-detail > .dl-empty { padding: 36px 12px; }
+.dl-back { display: none; min-height: 44px; margin: -8px 0 8px; padding: 0; border: 0; background: none; color: var(--dl-brand); font-size: 15px; font-weight: 700; cursor: pointer; }
+.dl-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+.dl-page .dl-note { margin: 16px 0 0; padding: 12px 14px; border-radius: 10px; overflow-wrap: anywhere; }
+.dl-page .dl-tools + .dl-note { margin: 0 0 16px; }
+.dl-note.good { background: #e5f3de; color: #1f5a30; }
+.dl-note.warn { background: #fff0cf; color: #6b4500; }
+.dl-note.bad { background: #fdece9; color: #8d2418; }
+.dl-link { padding: 0; border: 0; background: none; color: inherit; font-size: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+.dl-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; margin: 20px 0 0; padding: 18px 0 0; border-top: 1px solid var(--dl-line); }
+.dl-facts .wide { grid-column: 1 / -1; }
+.dl-facts dt { color: var(--dl-soft); font-size: 13px; }
+.dl-facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+
+.dl-docs { display: grid; gap: 10px; }
+.dl-docs li { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border: 1px solid var(--dl-line); border-radius: 12px; }
+.dl-docs li > div { display: grid; flex: 1; min-width: 0; margin-right: 8px; }
+.dl-docs li span { font-size: 13px; overflow-wrap: anywhere; }
+.dl-page .btn { min-height: 42px; flex-shrink: 0; }
+
+.dl-decision { margin-top: 22px; padding: 18px; background: #f5f9f2; border-radius: 12px; }
+.dl-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.dl-decision > .dl-actions { margin-top: 14px; }
+.dl-decision label { display: block; }
+.dl-page .dl-decision textarea { display: block; width: 100%; margin-top: 10px; background: #fff; box-sizing: border-box; }
+
+.dl-history { display: grid; gap: 14px; }
+.dl-history li { position: relative; display: grid; padding-left: 20px; }
+.dl-history li::before { content: ''; position: absolute; left: 0; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: #9cc08a; }
+.dl-history span { font-size: 13px; overflow-wrap: anywhere; }
+.dl-history p { margin-top: 2px; overflow-wrap: anywhere; }
+
+/* The dealer stays in view while a long list scrolls. */
+@media (min-width: 1024px) {
+  .dl-detail { position: sticky; top: 0; max-height: calc(100vh - 102px); overflow-y: auto; }
+}
+/* One thing at a time: the list, or the chosen dealer. */
+@media (max-width: 1023px) {
+  .dl-grid { grid-template-columns: minmax(0, 1fr); }
+  .dl-page:not(.has-open) .dl-detail, .dl-page.has-open .dl-list, .dl-page.has-open .dl-tools { display: none; }
+  .dl-back { display: inline-flex; align-items: center; }
+}
+@media (max-width: 640px) {
+  .dl-page h1 { font-size: 28px; }
+  .dl-page h2 { font-size: 24px; }
+  .dl-page.has-open .dl-head { display: none; }
+  .dl-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .dl-page .dl-search { flex: 1 1 100%; }
+  .dl-row { padding: 14px; }
+  .dl-detail { padding: 16px; }
+  .dl-docs li { flex-wrap: wrap; }
+  .dl-docs li > div { flex: 1 1 100%; margin: 0 0 4px; }
+  .dl-page .dl-docs .btn, .dl-page .dl-actions .btn { flex: 1; min-height: 44px; }
+}

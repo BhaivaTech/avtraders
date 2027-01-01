@@ -8,8 +8,10 @@ export async function listDealers(req, res, next) {
     const status = req.query.status || 'pending';
     if (!['pending', 'approved', 'rejected', 'all'].includes(status)) return res.status(400).json({ message: 'Invalid status' });
     const [dealers] = await pool.query(`SELECT * FROM dealers ${status === 'all' ? '' : 'WHERE status = ?'} ORDER BY created_at DESC LIMIT 500`, status === 'all' ? [] : [status]);
-    const [[{ pending }]] = await pool.query("SELECT COUNT(*) AS pending FROM dealers WHERE status = 'pending'");
-    res.json({ dealers, pending });
+    const [rows] = await pool.query('SELECT status, COUNT(*) AS total FROM dealers GROUP BY status');
+    const counts = { pending: 0, approved: 0, rejected: 0, all: 0 };
+    for (const row of rows) { counts[row.status] = Number(row.total); counts.all += Number(row.total); }
+    res.json({ dealers, counts });
   } catch (err) { next(err); }
 }
 

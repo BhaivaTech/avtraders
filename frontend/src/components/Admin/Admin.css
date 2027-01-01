@@ -2314,7 +2314,7 @@ textarea.input::placeholder {
   .admin-layout input[type="file"] { max-width: 100%; }
   .search { flex-wrap: nowrap; }
 
-  .admin-layout .table-responsive, .admin-layout .table-wrap, .dealer-admin-table {
+  .admin-layout .table-responsive, .admin-layout .table-wrap {
     margin: 0; border: 0; overflow: visible;
   }
   .admin-layout .stack-table { position: relative; display: block; min-width: 0; margin: 0; background: none; border: 0; overflow: visible; }
@@ -2331,7 +2331,6 @@ textarea.input::placeholder {
   .stack-table td.cell-actions, .stack-table .au-actions { display: flex !important; gap: 8px; }
   .stack-table td.cell-actions .btn, .stack-table .au-actions .btn { flex: 1; height: 40px; }
 
-  .dealer-admin .stack-table button { margin: 0; min-height: 40px; padding: 0 20px; }
   .quote-layout { flex: none; }
   .quote-lookup { max-height: 340px; }
   .quote-forms { overflow: visible; }
