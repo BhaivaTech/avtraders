@@ -8,6 +8,7 @@ import {
   listAdminUsers, createAdminUser, updateAdminUser, deactivateAdminUser, reactivateAdminUser,
   changeMyPassword,
 } from '../controllers/adminController.js';
+import { adminAnalytics } from '../controllers/analyticsController.js';
 import { listAuthAudit, listDealerAudit } from '../controllers/auditController.js';
 import { adminGetAllOrders, adminUpdateOrderStatus } from '../controllers/dealer/orders.js';
 import { ensureAdminSession, requirePermission } from '../middlewares/auth.js';
@@ -51,6 +52,7 @@ router.get('/payments', ensureAdminSession, requirePermission('payments'), getAd
 // ── Admin dashboard stats ─────────────────────────────────────────────
 router.get('/stats', ensureAdminSession, getAdminStats);
 router.get('/insights', ensureAdminSession, getAdminInsights);
+router.get('/analytics', ensureAdminSession, requirePermission('analytics'), adminAnalytics);
 
 // ── Self-service password change (any admin role) ─────────────────────
 router.patch('/my-password', ensureAdminSession, validateBody(changeMyPasswordSchema), changeMyPassword);

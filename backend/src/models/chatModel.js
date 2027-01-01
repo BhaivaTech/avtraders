@@ -96,6 +96,10 @@ export async function getAllChatsForAdmin({ search, status, page = 1, limit = 10
                    OR a2.mime_type LIKE '%ogg%'
                  )
               THEN '🎤 Voice note'
+            WHEN a2.file_path IS NOT NULL AND a2.mime_type LIKE 'image/%'
+              THEN '📷 Photo'
+            WHEN a2.file_path IS NOT NULL AND a2.mime_type LIKE 'video/%'
+              THEN '🎬 Video'
             WHEN a2.file_path IS NOT NULL
               THEN '📎 Attachment'
             ELSE m2.text
@@ -110,6 +114,16 @@ export async function getAllChatsForAdmin({ search, status, page = 1, limit = 10
         LIMIT 1
       ) AS last_message,
       (
+        SELECT mt.created_at FROM messages mt
+        WHERE mt.chat_id = c.id AND mt.deleted_for_admin = 0
+        ORDER BY mt.id DESC LIMIT 1
+      ) AS last_message_at,
+      (
+        SELECT ms.sender_role FROM messages ms
+        WHERE ms.chat_id = c.id AND ms.deleted_for_admin = 0
+        ORDER BY ms.id DESC LIMIT 1
+      ) AS last_sender,
+      (
         SELECT COUNT(*)
         FROM messages mu
         WHERE mu.chat_id = c.id
@@ -123,7 +137,7 @@ export async function getAllChatsForAdmin({ search, status, page = 1, limit = 10
     FROM chats c
     JOIN users u ON u.id = c.user_id
     ${where}
-    ORDER BY c.updated_at DESC, c.id DESC
+    ORDER BY last_message_at DESC, c.id DESC
     LIMIT ? OFFSET ?
   `;
 

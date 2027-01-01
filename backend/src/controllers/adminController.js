@@ -493,10 +493,15 @@ export async function getAdminStats(req, res) {
     const [farmers] = await pool.query('SELECT COUNT(*) as count FROM users');
     const [chatsToday] = await pool.query('SELECT COUNT(*) as count FROM chats WHERE DATE(created_at) = CURDATE()');
     const [revenue] = await pool.query('SELECT SUM(amount) as total FROM payments WHERE status = "success"');
+    const [unread] = await pool.query(
+      `SELECT COUNT(*) as count FROM chats c WHERE c.status = 'UNREAD'
+         AND EXISTS (SELECT 1 FROM messages m WHERE m.chat_id = c.id AND m.deleted_for_admin = 0)`
+    );
 
     return res.json({
       ok: true,
       stats: {
+        unreadChats: unread[0]?.count || 0,
         totalFarmers: farmers[0]?.count || 0,
         chatsToday: chatsToday[0]?.count || 0,
         totalRevenue: revenue[0]?.total || 0,

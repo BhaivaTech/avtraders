@@ -8,9 +8,8 @@
 // recorder integration. Receives no props by default — Admin.jsx
 // only renders it once the admin is authenticated.
 //
-// Pure behaviour-preserving extraction: every handler, helper, and
-// className is identical to the original inline implementation in
-// Admin.jsx.
+// The list, conversation and composer use the `ix-` classes in
+// AdminChat.css; popups and previews still use ../Admin.css.
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -23,6 +22,7 @@ import toast from '../../lib/toast.js';
 import ChatBusinessActions from '../../components/Admin/ChatBusinessActions.jsx';
 import QuotationPaymentAction from '../../components/QuotationPaymentAction.jsx';
 import '../Admin.css';
+import './AdminChat.css';
 
 /* ------------ constants ------------ */
 const DEFAULT_TRACK_LINK = 'http://www.vrlgroup.in/track_consignment.aspx';
@@ -57,6 +57,44 @@ const dayLabel = (iso) => {
   const z = (n) => String(n).padStart(2, '0');
   return `${z(d.getDate())}-${z(d.getMonth() + 1)}-${d.getFullYear()}`;
 };
+
+const timeLabel = (iso) =>
+  new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+/** Short time for the chat list: 10:57 AM, Yesterday, Mon, 23 Oct. */
+const listTime = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const now = new Date();
+  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86400000);
+  if (days <= 0) return timeLabel(iso);
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return d.toLocaleDateString(undefined, { weekday: 'short' });
+  return d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    ...(d.getFullYear() === now.getFullYear() ? {} : { year: '2-digit' }),
+  });
+};
+
+const formatMobile = (m) => {
+  const d = String(m || '');
+  return d.length === 10 ? `+91 ${d.slice(0, 5)} ${d.slice(5)}` : d;
+};
+
+/** Lets a number be searched the way it is shown: "+91 98765 43210" finds 9876543210. */
+const searchTerm = (v) => {
+  const q = v.trim();
+  return /^\+?[\d\s-]+$/.test(q) ? q.replace(/^\+91/, '').replace(/\D/g, '') : q;
+};
+
+const FILTERS = [
+  ['ALL', 'All'],
+  ['UNREAD', 'Unread'],
+  ['READ', 'Read'],
+  ['SENT', 'Sent'],
+];
+const GROUP_MS = 5 * 60 * 1000; // messages this close together sit in one group
 
 /* ---- filename helpers ---- */
 function safeDecode(s = '') {
@@ -311,6 +349,40 @@ const Icon = {
       />
     </svg>
   ),
+  User: (p) => (
+    <svg viewBox="0 0 24 24" width="20" height="20" {...p}>
+      <path
+        d="M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20a7.5 7.5 0 0115 0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
+  Refresh: (p) => (
+    <svg viewBox="0 0 24 24" width="18" height="18" {...p}>
+      <path
+        d="M20 11a8 8 0 10-2.3 6.3M20 5v6h-6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
+  Chat: (p) => (
+    <svg viewBox="0 0 24 24" width="30" height="30" {...p}>
+      <path
+        d="M4 5h16v11H9l-5 4V5z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
   Announcement: (p) => (
     <svg viewBox="0 0 24 24" width="22" height="22" {...p}>
       <path
@@ -389,6 +461,19 @@ function AsyncImageCaption({ m, fileUrl }) {
     </a>
   );
 }
+function Avatar({ chat, large = false }) {
+  const initials = (chat.name || '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('');
+  return (
+    <span className={`ix-avatar tint-${Number(chat.id) % 5 || 0}${large ? ' large' : ''}`} aria-hidden="true">
+      {initials || <Icon.User />}
+    </span>
+  );
+}
 function QuoteChip({ m, fileUrl }) {
   const [fname, setFname] = React.useState('');
   const meta = parseMeta(m);
@@ -410,7 +495,7 @@ function QuoteChip({ m, fileUrl }) {
       <div className="q-dot">Q</div>
       <div className="q-details">
         <div className="q-title">Quotation</div>
-        {amt != null && <div className="q-amt">₹{amt}</div>}
+        {amt != null && <div className="q-amt">₹{Number(amt) ? Number(amt).toLocaleString('en-IN') : amt}</div>}
         {(fname || fileUrl) && (
           <div className="q-file-row">
             {!!fname && (
@@ -470,16 +555,6 @@ function LRChip({ lr, track }) {
           Track
         </a>
       </div>
-      <style>{`
-        .lr-chip{
-          display:flex;align-items:center;justify-content:space-between;gap:10px;
-          background:#f3f4f6;border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;
-        }
-        .lr-title{font-size:12px;color:#374151;margin-bottom:2px}
-        .lr-no{font-weight:700;letter-spacing:.2px;word-break:break-all}
-        .lr-actions{display:flex;align-items:center;gap:8px}
-        .lr-chip .btn.tiny{padding:6px 10px;border-radius:10px}
-      `}</style>
     </div>
   );
 }
@@ -716,8 +791,9 @@ export default function AdminChat() {
   // viewer overlay (tap image / video)
   const [viewer, setViewer] = useState(null);
 
-  // --- Admin Stats ---
-  const [adminStats, setAdminStats] = useState({ totalFarmers: 0, chatsToday: 0, totalRevenue: 0 });
+  const [unreadChats, setUnreadChats] = useState(0);
+  const [chatsLoaded, setChatsLoaded] = useState(false);
+  const [threadLoading, setThreadLoading] = useState(false);
 
   /* ============ BACK GESTURE HANDLING FOR VIEWER POPUP ============ */
   // When viewer opens, push a dummy history state so the first back gesture
@@ -801,7 +877,7 @@ export default function AdminChat() {
   const loadMoreBusy = useRef(false);
 
   async function loadChats(q, st, page = 1) {
-    q = q ?? queryRef.current;
+    q = searchTerm(q ?? queryRef.current);
     st = st ?? statusRef.current;
     const seq = ++chatsReqSeq.current;
     try {
@@ -820,16 +896,17 @@ export default function AdminChat() {
       // instead of overwriting fresh data (caused "missing users").
       if (seq !== chatsReqSeq.current && page === 1) return;
 
+      setChatsLoaded(true);
       if (page === 1) {
         setChats(list);
+        setChatsPage(1);
       } else {
         setChats(prev => [...prev, ...list]);
       }
 
       setHasMoreChats(list.length === 30);
 
-      // Also load stats since chats updated
-      loadAdminStats();
+      loadUnreadTotal();
 
       const sentCount = list.filter((c) => c.status === 'SENT').length;
       try {
@@ -864,10 +941,10 @@ export default function AdminChat() {
     });
   }
 
-  async function loadAdminStats() {
+  async function loadUnreadTotal() {
     try {
       const r = await api.get('/admin/stats', { withCredentials: true });
-      if (r.data?.stats) setAdminStats(r.data.stats);
+      if (r.data?.stats) setUnreadChats(Number(r.data.stats.unreadChats) || 0);
     } catch {}
   }
 
@@ -880,8 +957,10 @@ export default function AdminChat() {
         { withCredentials: true },
       );
       if (seq !== threadReqSeq.current) return; // newer selection won
-      setThread(r.data || []);
+      const list = r.data || [];
+      setThread(list);
       scrollToBottomSoon();
+      return list;
     } catch (e) {
       if (e?.response?.status === 401) {
         localStorage.removeItem(ADMIN_AUTH_KEY);
@@ -904,6 +983,7 @@ export default function AdminChat() {
       const u = await api.get(`/auth/exists/${c.mobile}`, {
         withCredentials: true,
       });
+      if (selectedChatId.current !== c.id) return;
       setBlocked(!!u?.data?.user?.blocked);
       setUserId(u?.data?.user?.id || null);
     } catch (_) {}
@@ -959,8 +1039,13 @@ export default function AdminChat() {
     }
   }
 
-  // sockets
+  // One connection for the whole page; refs give it the chat open right now.
+  // (Reconnecting on every selection missed the "read" event of the chat
+  // that was just opened, so its unread badge stayed.)
+  const userIdRef = useRef(null);
+  userIdRef.current = userId;
   useEffect(() => {
+    const isOpen = (p) => selectedChatId.current != null && String(p.chat_id) === String(selectedChatId.current);
     const ORIGIN = resolveApiOrigin();
     const s = io(ORIGIN, {
       path: '/socket.io',
@@ -968,12 +1053,16 @@ export default function AdminChat() {
       withCredentials: true,
     });
 
-    const onNew = (p) => {
-      if (sel && String(p.chat_id) === String(sel.id)) loadThread(sel.id);
+    const onNew = async (p) => {
+      if (isOpen(p)) {
+        const list = await loadThread(selectedChatId.current);
+        const fromFarmer = list?.length && list[list.length - 1].sender_role === 'farmer';
+        if (fromFarmer && isOpen(p) && !document.hidden) await markRead(p.chat_id);
+      }
       loadChats();
     };
     const reloadThread = (p) => {
-      if (sel && String(p.chat_id) === String(sel.id)) loadThread(sel.id);
+      if (isOpen(p)) loadThread(selectedChatId.current);
     };
 
     s.on('chat:new_message', onNew);
@@ -987,7 +1076,7 @@ export default function AdminChat() {
     s.on('chat:cleared', reloadThread);
 
     const onDeleted = (p) => {
-      if (sel && p.chat_id === sel.id) {
+      if (isOpen(p)) {
         setThread([]);
         setSel(null);
         loadChats();
@@ -996,7 +1085,7 @@ export default function AdminChat() {
     s.on('chat:deleted', onDeleted);
 
     const onBlocked = (p) => {
-      if (userId && p.user_id === userId) setBlocked(!!p.blocked);
+      if (userIdRef.current && p.user_id === userIdRef.current) setBlocked(!!p.blocked);
     };
     s.on('user:blocked', onBlocked);
 
@@ -1011,7 +1100,8 @@ export default function AdminChat() {
       s.off('user:blocked', onBlocked);
       s.close();
     };
-  }, [sel, userId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const el = chatBodyRef.current;
@@ -1022,14 +1112,40 @@ export default function AdminChat() {
     return () => el.removeEventListener('scroll', onScroll);
   }, [chatBodyRef.current]);
 
+  // Unsent text stays with the farmer it was typed for.
+  const drafts = useRef({});
+  const openChatId = useRef(null);
   useEffect(() => {
+    if (openChatId.current != null) drafts.current[openChatId.current] = text;
+    openChatId.current = sel?.id ?? null;
+    setText((sel && drafts.current[sel.id]) || '');
+    if (taRef.current) taRef.current.style.height = '44px';
+    setReplyTo(null);
+    setFile(null);
+    setFileName('');
+    setFileUrl('');
+    clearMediaSelection();
+    if (recording) stop();
+    discardAudioDraft();
+    setBlocked(false);
+    setUserId(null);
+    setThread([]);
     if (!sel?.id) return;
     (async () => {
-      await loadThread(sel.id);
-      await markRead(sel.id);
+      setThreadLoading(true);
+      const list = await loadThread(sel.id);
+      if (selectedChatId.current !== sel.id) return;
+      setThreadLoading(false);
+      if (!list) return;
+      // A chat already marked Sent keeps that mark when it is only looked at.
+      if (sel.status !== 'SENT' || sel.unread_count > 0) {
+        await markRead(sel.id);
+        loadChats();
+      }
       await loadSelectedChatExtras(sel);
       scrollToBottomSoon();
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel?.id]);
 
   // Hand-off from the Quotations page: pre-select the chat passed via
@@ -1051,7 +1167,7 @@ export default function AdminChat() {
     const base = chats.filter(
       (c) => statusFilter === 'ALL' || c.status === statusFilter,
     );
-    const q = query.trim().toLowerCase();
+    const q = searchTerm(query).toLowerCase();
     if (!q) return base;
     return base.filter(
       (c) =>
@@ -1587,7 +1703,7 @@ export default function AdminChat() {
       {/* 2-column layout */}
       <div
         className={
-          'cols ' +
+          'ix-cols ' +
           (isNarrow && sel
             ? 'only-thread'
             : isNarrow
@@ -1596,67 +1712,45 @@ export default function AdminChat() {
         }
       >
         {/* left list */}
-        <aside className="list">
-          <div className="inbox-stats">
-            <div className="inbox-stat-card">
-              <div className="inbox-stat-label">Farmers</div>
-              <div className="inbox-stat-value">{adminStats.totalFarmers}</div>
+        <aside className="ix-list">
+          <div className="ix-list-head">
+            <div className="ix-list-title">
+              <h2>Farmer chats</h2>
+              <button type="button" className="ix-tool" title="Refresh" aria-label="Refresh chats" onClick={() => loadChats()}>
+                <Icon.Refresh />
+              </button>
             </div>
-            <div className="inbox-stat-card">
-              <div className="inbox-stat-label">Chats Today</div>
-              <div className="inbox-stat-value">{adminStats.chatsToday}</div>
-            </div>
-            <div className="inbox-stat-card is-revenue">
-              <div className="inbox-stat-label">Revenue</div>
-              <div className="inbox-stat-value">₹{adminStats.totalRevenue}</div>
-            </div>
-          </div>
-          <div className="list-head">
-            <div className="tabs">
-              {['ALL', 'UNREAD', 'READ', 'SENT'].map((t) => (
-                <button
-                  key={t}
-                  className={
-                    'chip ' + (statusFilter === t ? 'active' : '')
-                  }
-                  onClick={() => setStatusFilter(t)}
-                >
-                  {t}
-                  {t !== 'ALL' && (
-                    <>
-                      {' '}
-                      (
-                      {
-                        chats.filter((c) => c.status === t)
-                          .length
-                      }
-                      )
-                    </>
-                  )}
-                </button>
-              ))}
-            </div>
-            <div className="search">
+            <div className="ix-search">
               <Icon.Search />
               <input
-                placeholder="Search name / mobile / text"
+                placeholder="Search name or mobile"
+                aria-label="Search chats"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
-              <button className="btn ghost refresh" onClick={() => loadChats()}>
-                Refresh
-              </button>
+              {query && (
+                <button type="button" aria-label="Clear search" onClick={() => setQuery('')}>
+                  <Icon.Close />
+                </button>
+              )}
+            </div>
+            <div className="ix-tabs" role="group" aria-label="Show chats">
+              {FILTERS.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={statusFilter === value}
+                  onClick={() => setStatusFilter(value)}
+                >
+                  {label}
+                  {value === 'UNREAD' && unreadChats > 0 && <span>{unreadChats}</span>}
+                </button>
+              ))}
             </div>
           </div>
-          <div className="list-inner">
+          <div className="ix-rows">
             {filtered().map((c) => {
               const active = sel && sel.id === c.id;
-              const initials = (c.name || 'U')
-                .trim()
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((s) => s[0]?.toUpperCase())
-                .join('');
               const onRowContext = (e) => {
                 e.preventDefault();
                 setListMenu(
@@ -1678,110 +1772,100 @@ export default function AdminChat() {
                 if (lpTimer) clearTimeout(lpTimer);
               };
 
+              // "📷 Photo" -> icon + word, so attachments do not rely on emoji fonts
+              const [, kind, plain] = /^(📷|🎬|📎|🎤) (.*)$/su.exec(c.last_message || '') || [null, '', c.last_message];
+              const KindIcon = { '📷': Icon.Cam, '🎬': Icon.Play, '📎': Icon.Clip, '🎤': Icon.Mic }[kind];
+              const unread = Number(c.unread_count) || 0;
               return (
-                <div
+                <button
+                  type="button"
                   key={c.id}
-                  className={'row ' + (active ? 'active' : '')}
+                  className={'ix-row' + (active ? ' active' : '') + (unread ? ' unread' : '')}
+                  aria-current={active ? 'true' : undefined}
                   onClick={() => {
                     setSel(c);
                     clearSelection();
                   }}
                   onContextMenu={onRowContext}
                   onTouchStart={onTouchStart}
+                  onTouchMove={onTouchEnd}
                   onTouchEnd={onTouchEnd}
                 >
-                  <button
-                    type="button"
-                    className="avatar avatar-btn"
-                    title="View farmer profile"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      showProfileFor(c);
-                    }}
-                    style={{ cursor: 'pointer' }}
-                  >
-                    {initials || 'U'}
-                  </button>
-                  <div className="meta">
-                    <div className="line1">
-                      <div className="name">{c.name || '—'}</div>
-                      {c.unread_count > 0 && (
-                        <span className="badge">
-                          {c.unread_count > 99
-                            ? '99+'
-                            : c.unread_count}
-                        </span>
-                      )}
-                    </div>
-                    <div className="line2">
-                      {c.last_message || 'No messages yet'}
-                    </div>
-                    <div className="line3">
-                      +91 {c.mobile} • {c.status}
-                    </div>
-                  </div>
-                </div>
+                  <Avatar chat={c} />
+                  <span className="ix-row-main">
+                    <span className="ix-row-line">
+                      <span className="ix-name">{c.name || formatMobile(c.mobile)}</span>
+                      <span className="ix-when">{listTime(c.last_message_at)}</span>
+                    </span>
+                    <span className="ix-row-line">
+                      <span className="ix-last">
+                        {c.last_sender === 'admin' && <span className="ix-you">You: </span>}
+                        {KindIcon && <KindIcon width={14} height={14} />}
+                        {plain || 'No messages yet'}
+                      </span>
+                      {unread > 0 ? (
+                        <span className="ix-badge" aria-label={`${unread} unread`}>{unread > 99 ? '99+' : unread}</span>
+                      ) : c.status === 'SENT' ? (
+                        <span className="ix-sent">Sent</span>
+                      ) : null}
+                    </span>
+                  </span>
+                </button>
               );
             })}
+            {!filtered().length && (
+              <p className="ix-none">
+                {!chatsLoaded
+                  ? 'Loading chats…'
+                  : query
+                  ? 'No farmer matches your search.'
+                  : statusFilter === 'UNREAD'
+                  ? 'No unread chats. You are all caught up.'
+                  : 'No chats here yet.'}
+              </p>
+            )}
             {hasMoreChats && filtered().length >= 30 && (
-              <div style={{ padding: '12px', textAlign: 'center' }}>
-                <button className="btn ghost" onClick={handleLoadMoreChats}>
-                  Load more
-                </button>
-              </div>
+              <button type="button" className="ix-more" onClick={handleLoadMoreChats}>
+                Load more
+              </button>
             )}
           </div>
         </aside>
 
         {/* thread */}
-        <section className="thread">
+        <section className="ix-thread">
           {sel && (
-            <div className="thread-head" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <button
-                  className="icon-btn ghost"
-                  style={{ display: isNarrow ? 'flex' : 'none' }}
-                  onClick={() => setSel(null)}
-                >
-                  <Icon.Back />
-                </button>
-                <div
-                  className="avatar"
-                  style={{ width: 36, height: 36, cursor: 'pointer' }}
-                  onClick={() => showProfileFor(sel)}
-                >
-                  {(sel.name || 'U').trim()[0]?.toUpperCase()}
-                </div>
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 14 }}>{sel.name || '—'}</div>
-                  <div style={{ fontSize: 12, color: '#64748b' }}>+91 {sel.mobile}</div>
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                {userId && (
-                  <button
-                    className={`btn ${blocked ? 'primary' : 'ghost danger'}`}
-                    style={{ fontSize: 12, padding: '4px 10px' }}
-                    onClick={toggleBlockFarmer}
-                  >
-                    {blocked ? 'Unblock' : 'Block'}
-                  </button>
-                )}
-              </div>
-            </div>
+            <header className="ix-head">
+              <button type="button" className="ix-tool ix-back" aria-label="Back to chats" onClick={() => setSel(null)}>
+                <Icon.Back />
+              </button>
+              <button type="button" className="ix-person" title="View farmer details" onClick={() => showProfileFor(sel)}>
+                <Avatar chat={sel} large />
+                <span>
+                  <strong>{sel.name || formatMobile(sel.mobile)}</strong>
+                  <small>{sel.name ? formatMobile(sel.mobile) : 'Name not added yet'}</small>
+                </span>
+              </button>
+              <ChatBusinessActions key={sel.id} chat={sel} disabled={blocked} onSent={async chatId => {
+                if (String(selectedChatId.current) === String(chatId)) await loadThread(chatId);
+                await loadChats();
+              }} />
+              {userId && !blocked && (
+                <button type="button" className="ix-block" onClick={toggleBlockFarmer}>Block</button>
+              )}
+            </header>
           )}
-          {sel && <ChatBusinessActions key={sel.id} chat={sel} disabled={blocked} onSent={async chatId => {
-            if (String(selectedChatId.current) === String(chatId)) await loadThread(chatId);
-            await loadChats();
-          }} />}
-          <div className="thread-body" ref={chatBodyRef}>
+          <div className="ix-body" ref={chatBodyRef}>
             {!sel && (
-              <div className="empty">
-                <div className="title">Admin Chat</div>
-                <div className="sub">
-                  Select a conversation to get started.
-                </div>
+              <div className="ix-empty">
+                <span><Icon.Chat /></span>
+                <h3>Choose a farmer to start</h3>
+                <p>Their messages and photos will open here.</p>
               </div>
+            )}
+
+            {sel && !thread.length && (
+              <p className="ix-none">{threadLoading ? 'Loading messages…' : 'No messages in this chat yet.'}</p>
             )}
 
             {sel &&
@@ -1791,6 +1875,10 @@ export default function AdminChat() {
                   i === 0 ||
                   !sameDay(prev?.created_at, m.created_at);
                 const mine = m.sender_role === 'admin';
+                const grouped =
+                  !showDay &&
+                  prev?.sender_role === m.sender_role &&
+                  new Date(m.created_at) - new Date(prev.created_at) < GROUP_MS;
                 const meta = parseMeta(m);
                 const spr = meta?.spray;
 
@@ -1841,7 +1929,7 @@ export default function AdminChat() {
                 return (
                   <React.Fragment key={m.id}>
                     {showDay && (
-                      <div className="day">
+                      <div className="ix-day">
                         <span>{dayLabel(m.created_at)}</span>
                       </div>
                     )}
@@ -1851,23 +1939,25 @@ export default function AdminChat() {
                         if (el) messageRefs.current[m.id] = el;
                       }}
                       className={
-                        'msg ' +
+                        'ix-msg msg ' +
                         (mine ? 'me' : 'them') +
+                        (grouped ? ' grouped' : '') +
                         (isSelected ? ' selected' : '')
                       }
                       onTouchStart={onTouchStart}
                       onTouchMove={onTouchMove}
                       onTouchEnd={onTouchEnd}
                     >
-                      <div className="bubble">
+                      <div className={'ix-bubble' + (isImage && !m.text && !isQuotation && !isLR && !original ? ' photo' : '') + (m.pending ? ' pending' : '')}>
                         <div
                           className={
-                            'hover-actions ' + (mine ? 'me' : '')
+                            'ix-more-actions'
                           }
                         >
                           <button
-                            className="ha-btn"
-                            title="More"
+                            type="button"
+                            title="Reply or delete"
+                            aria-label="Message options"
                             onClick={(e) => {
                               e.stopPropagation();
                               posMenuFromBtn(
@@ -1967,10 +2057,7 @@ export default function AdminChat() {
 
                         {(isImage || isVideo) && (
                           <div
-                            className={
-                              'img ' +
-                              (isVideo ? 'video-bubble' : '')
-                            }
+                            className="ix-media"
                             onClick={() =>
                               setViewer({
                                 url: fileUrlMsg,
@@ -1982,13 +2069,13 @@ export default function AdminChat() {
                             }
                           >
                             {isImage ? (
-                              <>
-                                <img src={fileUrlMsg} alt="img" />
-                                <AsyncImageCaption
-                                  m={m}
-                                  fileUrl={fileUrlMsg}
-                                />
-                              </>
+                              <img
+                                src={fileUrlMsg}
+                                alt={`Photo from ${mine ? 'you' : 'farmer'}`}
+                                onLoad={() => {
+                                  if (isNearBottom(chatBodyRef.current, 500)) scrollToBottom();
+                                }}
+                              />
                             ) : (
                               <>
                                 <video
@@ -2017,15 +2104,7 @@ export default function AdminChat() {
                             />
                           )}
 
-                        <div className="time">
-                          {new Date(m.created_at).toLocaleTimeString(
-                            [],
-                            {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            },
-                          )}
-                        </div>
+                        <div className="ix-time">{m.pending ? 'Sending…' : timeLabel(m.created_at)}</div>
                       </div>
                     </div>
                   </React.Fragment>
@@ -2035,7 +2114,7 @@ export default function AdminChat() {
 
           {sel && showDown && (
             <button
-              className="down-fab"
+              className="ix-down"
               title="Jump to latest"
               onClick={scrollToBottom}
             >
@@ -2309,6 +2388,9 @@ export default function AdminChat() {
                   >
                     {viewer.name || 'Media'}
                   </div>
+                  <a className="ix-download" href={viewer.url} download={viewer.name || true} target="_blank" rel="noreferrer">
+                    Download
+                  </a>
                   <button
                     className="icon-btn viewer-btn"
                     aria-label="Close"
@@ -2338,10 +2420,16 @@ export default function AdminChat() {
           )}
 
           {/* composer */}
-          {sel && (
+          {sel && blocked && (
+            <div className="ix-blocked">
+              <span>You blocked this farmer. They cannot send messages.</span>
+              <button type="button" onClick={toggleBlockFarmer}>Unblock</button>
+            </div>
+          )}
+          {sel && !blocked && (
             <>
               {replyTo && (
-                <div className="reply-preview">
+                <div className="reply-preview ix-reply">
                   <div className="rp-left">
                     <div className="rp-title">Replying</div>
                     <div className="rp-snippet">
@@ -2519,7 +2607,7 @@ export default function AdminChat() {
                 </div>
               )}
 
-              <div className="composer">
+              <div className="ix-composer">
                 {/* Camera input (multi image/video) */}
                 <input
                   ref={cameraInputRef}
@@ -2634,7 +2722,9 @@ export default function AdminChat() {
                 />
 
                 <button
-                  className="c-icon"
+                  type="button"
+                  className="ix-tool"
+                  aria-label="Take or choose a photo"
                   title="Camera"
                   onClick={() =>
                     cameraInputRef.current?.click()
@@ -2643,7 +2733,9 @@ export default function AdminChat() {
                   <Icon.Cam />
                 </button>
                 <button
-                  className="c-icon"
+                  type="button"
+                  className="ix-tool"
+                  aria-label="Attach a file"
                   title="Attach"
                   onClick={() =>
                     fileInputRef.current?.click()
@@ -2654,14 +2746,9 @@ export default function AdminChat() {
 
                 <textarea
                   ref={taRef}
-                  className="ta"
-                  placeholder={
-                    replyTo
-                      ? `Replying… ${replyTo.snippet}`
-                      : blocked
-                      ? 'User is blocked'
-                      : 'Type a message'
-                  }
+                  className="ix-ta"
+                  aria-label="Message"
+                  placeholder={replyTo ? 'Type your reply' : 'Type a message'}
                   rows={1}
                   value={text}
                   onChange={onTextChange}
@@ -2679,13 +2766,14 @@ export default function AdminChat() {
                       }
                     }
                   }}
-                  disabled={blocked}
                   onFocus={scrollToBottomSoon}
                 />
 
                 {showSend ? (
                   <button
-                    className="send"
+                    type="button"
+                    className="ix-send"
+                    aria-label="Send"
                     onClick={() => {
                       if (mediaFiles.length > 0) {
                         setMediaPreviewOpen(true);
@@ -2694,21 +2782,19 @@ export default function AdminChat() {
                       }
                     }}
                     disabled={
-                      (!text &&
-                        !file &&
-                        !mediaFiles.length) ||
-                      blocked
+                      !text &&
+                      !file &&
+                      !mediaFiles.length
                     }
                   >
                     <Icon.Send />
                   </button>
                 ) : (
                   <button
-                    className={
-                      'mic ' + (recording ? 'rec' : '')
-                    }
-                    title={recording ? 'Stop' : 'Voice'}
-                    disabled={blocked}
+                    type="button"
+                    className={'ix-send' + (recording ? ' rec' : '')}
+                    title={recording ? 'Stop' : 'Record a voice message'}
+                    aria-label={recording ? 'Stop recording' : 'Record a voice message'}
                     onClick={async () => {
                       if (!recording) await start();
                       else await stopToDraft();
@@ -2793,6 +2879,14 @@ export default function AdminChat() {
             onClick={(e) => e.stopPropagation()}
             onContextMenu={(e) => e.preventDefault()}
           >
+            <button
+              onClick={() => {
+                showProfileFor(listMenu.chat);
+                setListMenu((m) => ({ ...m, open: false }));
+              }}
+            >
+              View farmer details
+            </button>
             <button
               onClick={() => {
                 clearChatMeById(listMenu.chat.id);

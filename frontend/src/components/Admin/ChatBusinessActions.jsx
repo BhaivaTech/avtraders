@@ -98,7 +98,6 @@ export default function ChatBusinessActions({ chat, onSent, disabled = false }) 
   if (loading || (!hasPermission('quotations') && !hasPermission('chats'))) return null;
   return <>
     <div className="chat-business-toolbar" aria-label="Send to this contact">
-      <span>Send to this contact</span>
       {hasPermission('quotations') && <button type="button" disabled={disabled} onClick={() => setMode('quotation')}>Send quotation</button>}
       {hasPermission('chats') && <button type="button" disabled={disabled} onClick={() => setMode('tracking')}>Send tracking</button>}
     </div>
