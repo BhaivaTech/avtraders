@@ -110,6 +110,11 @@ function setAdminPreAuth(req, email) {
   req.session.cookie.maxAge = 15 * 60 * 1000;
 }
 
+/** The code step is only for the account whose password was just entered. */
+function passedPasswordStep(req, email) {
+  return !!email && !!req.session?.adminPreAuth && req.session.adminPreAuthEmail === email;
+}
+
 async function setAdminSession(req, targetEmail) {
   const email = targetEmail || req.session?.adminPreAuthEmail || ADMIN_EMAIL;
   req.session.admin = true;
@@ -244,7 +249,7 @@ export async function loginStart(req, res) {
 export async function resendOtp(req, res) {
   const email = String(req.body?.email || req.session?.adminPreAuthEmail || '').trim().toLowerCase();
 
-  if (!email || !req.session?.adminPreAuth) {
+  if (!passedPasswordStep(req, email)) {
     await insertAuthAudit({
       actorType: 'admin',
       identifier: email,
@@ -287,7 +292,7 @@ export async function verifyOtp(req, res) {
   const code = String(req.body?.code || '').trim();
   const force = req.body?.force === true;
 
-  if (!email || !req.session?.adminPreAuth) return res.status(401).json({ ok: false, error: 'no-preauth' });
+  if (!passedPasswordStep(req, email)) return res.status(401).json({ ok: false, error: 'no-preauth' });
 
   try {
     // Single-session check BEFORE consuming the OTP so a declined

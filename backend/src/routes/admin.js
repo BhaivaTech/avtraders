@@ -13,7 +13,7 @@ import { listAuthAudit, listDealerAudit } from '../controllers/auditController.j
 import { adminGetAllOrders, adminUpdateOrderStatus } from '../controllers/dealer/orders.js';
 import { ensureAdminSession, requirePermission } from '../middlewares/auth.js';
 import { validateBody } from '../middlewares/validate.js';
-import { adminLoginByEmailLimiter } from '../middlewares/rateLimiter.js';
+import { adminLoginByEmailLimiter, adminOtpVerifyByEmailLimiter } from '../middlewares/rateLimiter.js';
 import { adminLoginStartSchema, adminVerifyOtpSchema, adminResendOtpSchema, changeMyPasswordSchema } from '../validations/schemas.js';
 
 const router = express.Router();
@@ -38,7 +38,7 @@ router.post(
   otpSendLimiter,
   resendOtp
 );
-router.post('/verify-otp', validateBody(adminVerifyOtpSchema), verifyOtp);
+router.post('/verify-otp', validateBody(adminVerifyOtpSchema), adminOtpVerifyByEmailLimiter(), verifyOtp);
 router.get('/ping', ping);
 router.get('/me', me);
 router.post('/logout', logout);

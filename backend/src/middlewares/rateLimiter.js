@@ -252,3 +252,18 @@ export function adminLoginByEmailLimiter() {
     extractId: (req) => (req.body?.email || '').toLowerCase().trim(),
   });
 }
+
+/**
+ * Stops guessing of an admin's emailed code: 10 tries per 15 minutes per account.
+ * Counts only visitors who already passed the password step (the controller turns
+ * everyone else away), so a stranger cannot lock an admin out.
+ */
+export function adminOtpVerifyByEmailLimiter() {
+  return createIdentifierLimiter({
+    bucket: 'admin-otp-verify',
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    message: 'Too many tries. Please wait 15 minutes, then ask for a new code.',
+    extractId: (req) => req.session?.adminPreAuth && req.session.adminPreAuthEmail,
+  });
+}
