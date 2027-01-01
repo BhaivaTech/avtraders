@@ -11,10 +11,10 @@ import {
 } from '../models/paymentModel.js';
 import { syncQuotationPaymentState, getQuotationById } from '../models/quotationModel.js';
 import { parseMeta, settlePayment, syncPaymentTargets } from '../services/paymentSettlement.js';
+import { paymentResultUrl, paymentReturnUrl } from '../utils/siteAddress.js';
 import { pool } from '../config/db.js';
 
 const T = (v) => (typeof v === 'string' ? v.trim() : '');
-const FRONT_BASE = T(process.env.PUBLIC_BASE_URL || 'http://localhost:5173');
 const BACK_BASE = T(process.env.BACKEND_BASE_URL || 'http://localhost:5100');
 
 const toPaise = (inr) => Math.round(Number(inr) * 100);
@@ -59,7 +59,7 @@ export async function createPayment(req, res) {
     const amountPaise = toPaise(numAmount);
     const paymentId = await insertPayment(chat_id, numAmount);
     const merchantOrderId = makeMerchantOrderId(paymentId);
-    const redirectUrl = `${BACK_BASE}/api/payment/phonepe/return?pid=${paymentId}&mo=${encodeURIComponent(merchantOrderId)}`;
+    const redirectUrl = paymentReturnUrl(req, paymentId, merchantOrderId);
 
     const pay = await phonepeApi.createOrder({ merchantOrderId, amountPaise, redirectUrl, metaInfo: { udf1: String(chat_id), quotation_id: quotationId ? String(quotationId) : undefined } });
 
@@ -108,18 +108,18 @@ export async function phonePeReturn(req, res) {
   try {
     const paymentId = Number(req.query.pid || req.body?.pid);
     const merchantOrderId = String(req.query.mo || req.body?.mo || '');
-    if (!paymentId || !merchantOrderId) return res.redirect(`${FRONT_BASE}/payment-result?pid=0&status=error`);
+    if (!paymentId || !merchantOrderId) return res.redirect(paymentResultUrl(0, 'error'));
 
     const row = await getPaymentMetaById(paymentId);
     const oldMeta = parseMeta(row?.meta);
-    if (!row || oldMeta.merchantOrderId !== merchantOrderId) return res.redirect(`${FRONT_BASE}/payment-result?pid=0&status=error`);
+    if (!row || oldMeta.merchantOrderId !== merchantOrderId) return res.redirect(paymentResultUrl(0, 'error'));
 
     const { status: final } = await settlePayment(paymentId, oldMeta);
 
-    return res.redirect(`${FRONT_BASE}/payment-result?pid=${paymentId}&status=${final}`);
+    return res.redirect(paymentResultUrl(paymentId, final));
   } catch (err) {
     console.error('PhonePe return status error:', err?.response?.data || err?.message || err);
-    return res.redirect(`${FRONT_BASE}/payment-result?pid=0&status=error`);
+    return res.redirect(paymentResultUrl(0, 'error'));
   }
 }
 

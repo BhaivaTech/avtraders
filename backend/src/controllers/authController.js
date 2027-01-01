@@ -164,41 +164,6 @@ export async function verifyOtp(req, res) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  POST /api/auth/login                                                 */
-/* ------------------------------------------------------------------ */
-export async function login(req, res) {
-  let mobile = null;
-  try {
-    mobile = normalizeMobile10(req.body?.mobile);
-    const user = await getFullUserByMobile(mobile);
-
-    if (!user) {
-      await insertAuthAudit({ actorType: 'farmer', identifier: mobile, action: 'session_login_failed', success: false, ...requestAuditMeta(req, { reason: 'not_found' }) });
-      return res.status(404).json({ message: 'User not found' });
-    }
-    if (user.blocked) {
-      await insertAuthAudit({ actorType: 'farmer', actorId: user.id, identifier: mobile, action: 'session_login_blocked', success: false, ...requestAuditMeta(req) });
-      return res.status(403).json({ message: 'You are blocked from messaging.' });
-    }
-    if (!user.is_verified) {
-      await insertAuthAudit({ actorType: 'farmer', actorId: user.id, identifier: mobile, action: 'session_login_failed', success: false, ...requestAuditMeta(req, { reason: 'not_verified' }) });
-      return res.status(403).json({ message: 'OTP verification required' });
-    }
-
-    setFarmerSession(req, user);
-
-    req.session.save((err) => {
-      if (err) return res.status(500).json({ message: 'session error' });
-      insertAuthAudit({ actorType: 'farmer', actorId: user.id, identifier: mobile, action: 'session_login_success', success: true, ...requestAuditMeta(req) });
-      res.json({ ok: true, user, expires_in_ms: farmerSessionMs(req, FARMER_SESSION_MS) });
-    });
-  } catch (e) {
-    await insertAuthAudit({ actorType: 'farmer', identifier: mobile, action: 'session_login_failed', success: false, ...requestAuditMeta(req, { error: e.message || 'invalid input' }) });
-    return res.status(400).json({ message: e.message || 'invalid input' });
-  }
-}
-
-/* ------------------------------------------------------------------ */
 /*  GET /api/auth/farmer-profile                                         */
 /* ------------------------------------------------------------------ */
 export async function getFarmerProfileSelf(req, res) {

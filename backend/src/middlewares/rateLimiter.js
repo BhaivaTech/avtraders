@@ -138,7 +138,7 @@ export function apiLimiter() {
     skip: (req) => {
       // originalUrl includes /api even when this middleware is mounted at /api.
       const otpPath = (req.originalUrl || req.url || '').split('?')[0];
-      if (req.method === 'POST' && /^\/api\/(?:auth\/(?:send-otp|resend-otp|verify-otp|login)|admin\/(?:login-start|resend-otp|verify-otp))\/?$/i.test(otpPath)) {
+      if (req.method === 'POST' && /^\/api\/(?:auth\/(?:send-otp|resend-otp|verify-otp)|admin\/(?:login-start|resend-otp|verify-otp))\/?$/i.test(otpPath)) {
         return true;
       }
       const path = otpPath;

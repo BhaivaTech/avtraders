@@ -22,6 +22,11 @@ describe('payment creation links the exact quotation', () => {
     expect(payments.updatePaymentMeta).toHaveBeenCalledWith(9, 'pending', expect.objectContaining({ quotation_id: 4 }));
     expect(quotes.syncQuotationPaymentState).toHaveBeenCalledWith(9);
   });
+  it('brings the buyer back to the address they started from', async () => {
+    vi.stubEnv('BACKEND_BASE_URL', 'https://example.test');
+    await createPayment({ ...req(), headers: { origin: 'https://www.example.test' } }, response());
+    expect(phonepeApi.createOrder.mock.calls[0][0].redirectUrl).toMatch(/^https:\/\/www\.example\.test\/api\/payment\/phonepe\/return\?pid=9&mo=/);
+  });
   it.each([
     [{ id: 4, chat_id: 2, status: 'PAID', amount: 500 }, 409],
     [{ id: 4, chat_id: 8, status: 'PENDING', amount: 500 }, 400],

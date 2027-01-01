@@ -86,10 +86,6 @@ export const verifyOtpSchema = z.object({
   address: z.string().max(500).optional(),
 });
 
-export const loginSchema = z.object({
-  mobile: mobileSchema,
-});
-
 /* ------------------------------------------------------------------ */
 /*  Admin endpoints                                                      */
 /* ------------------------------------------------------------------ */

@@ -4,7 +4,6 @@ import {
   checkExists,
   sendOtp,
   verifyOtp,
-  login,
   getFarmerProfileSelf,
   saveFarmerProfileSelf,
   me,
@@ -16,7 +15,6 @@ import { farmerOtpSendByMobileLimiter } from '../middlewares/rateLimiter.js';
 import {
   sendOtpSchema,
   verifyOtpSchema,
-  loginSchema,
   saveFarmerProfileSchema,
 } from '../validations/schemas.js';
 
@@ -41,7 +39,6 @@ router.post(
   validateBody(verifyOtpSchema),
   verifyOtp
 );
-router.post('/login', validateBody(loginSchema), login);
 router.get('/farmer-profile', requireFarmerSession, getFarmerProfileSelf);
 router.post('/farmer-profile', requireFarmerSession, validateBody(saveFarmerProfileSchema), saveFarmerProfileSelf);
 router.get('/me', me);

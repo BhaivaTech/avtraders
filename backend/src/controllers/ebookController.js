@@ -11,8 +11,7 @@ import { updatePaymentMeta } from '../models/paymentModel.js';
 import { parseMeta, settlePayment, syncPaymentTargets } from '../services/paymentSettlement.js';
 import { assertPdfCanBeLocked, getLockedCopy } from '../services/ebookPdf.js';
 import * as ebooks from '../models/ebookModel.js';
-
-const BACK_BASE = (process.env.BACKEND_BASE_URL || 'http://localhost:5100').trim();
+import { paymentReturnUrl } from '../utils/siteAddress.js';
 
 const fail = (status, message, error) => Object.assign(new Error(message), { status, code: error });
 const farmerId = (req) => req.session?.farmer?.id || req.session?.user?.id || null;
@@ -116,7 +115,7 @@ export async function buyEbook(req, res) {
     pay = await phonepeApi.createOrder({
       merchantOrderId,
       amountPaise: Math.round(amount * 100),
-      redirectUrl: `${BACK_BASE}/api/payment/phonepe/return?pid=${paymentId}&mo=${encodeURIComponent(merchantOrderId)}`,
+      redirectUrl: paymentReturnUrl(req, paymentId, merchantOrderId),
       metaInfo: { udf1: `ebook_order_${orderId}` },
     });
   } catch {

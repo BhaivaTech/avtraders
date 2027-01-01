@@ -28,7 +28,6 @@ describe('farmer and admin OTP login rate limits', () => {
     '/api/auth/send-otp',
     '/api/auth/resend-otp',
     '/api/auth/verify-otp',
-    '/api/auth/login',
     '/api/admin/login-start',
     '/api/admin/resend-otp',
     '/api/admin/verify-otp',
@@ -43,6 +42,13 @@ describe('farmer and admin OTP login rate limits', () => {
       expect(res.status).toBe(400);
       expect(res.body.error).toBe('validation_error');
     }
+  });
+
+  it('has no farmer login that skips the WhatsApp code', async () => {
+    _seed('users', [{ mobile: '9123456789', name: 'Farmer', is_verified: 1, role: 'farmer' }]);
+    const visitor = request.agent(app);
+    expect((await visitor.post('/api/auth/login').send({ mobile: '9123456789' })).status).toBe(404);
+    expect((await visitor.get('/api/auth/me')).body.farmer).toBeNull();
   });
 
   it('still limits other API endpoints', async () => {
