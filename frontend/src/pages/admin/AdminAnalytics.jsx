@@ -3,8 +3,10 @@
 // added up from GET /api/admin/analytics; this page only draws them.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { api } from '../../lib/api.js';
+import { useAdminAuth } from '../../contexts/AdminAuthContext.jsx';
 import './AdminAnalytics.css';
 
 const RANGES = [
@@ -40,12 +42,13 @@ const fullLabel = (c, unit) => {
 const PER = { day: 'each day', week: 'each week', month: 'each month' };
 
 /* ── one number ── */
-function Tile({ label, value, before, hint }) {
+function Tile({ label, value, before, hint, link }) {
   return (
     <div className="an-tile">
       <div className="an-tile-label">{label}</div>
       <div className="an-tile-value">{value}</div>
       <div className="an-tile-hint">{hint ?? `Period before: ${before}`}</div>
+      {link && <Link className="an-tile-link" to={link.to}>{link.text}</Link>}
     </div>
   );
 }
@@ -205,6 +208,7 @@ function BookSales({ books }) {
 
 /* ── page ── */
 export default function AdminAnalytics() {
+  const { hasPermission } = useAdminAuth();
   const [range, setRange] = useState('90d');
   const [data, setData] = useState(null);
   const [state, setState] = useState('loading'); // loading | ready | error
@@ -285,7 +289,8 @@ export default function AdminAnalytics() {
             <Tile label="Copies sold" value={number(t.ebook_copies)} before={number(before.ebook_copies)} />
             <Tile label="Ebook income" value={rupees(t.ebook_revenue)} before={rupees(before.ebook_revenue)} />
             <Tile label="Bought but not downloaded" value={number(data.ebooks.not_downloaded)}
-              hint={data.ebooks.not_downloaded ? 'These buyers may need help' : t.ebook_copies ? 'Every buyer has their book' : 'No sales in this period'} />
+              hint={data.ebooks.not_downloaded ? 'These buyers may need help' : t.ebook_copies ? 'Every buyer has their book' : 'No sales in this period'}
+              link={data.ebooks.not_downloaded && hasPermission('payments') ? { to: '/admin/ebooks?show=not_downloaded', text: 'See who' } : null} />
           </div>
           <div className="an-row">
             <ColumnChart title="Copies sold over time" note={`Ebooks bought ${PER[data.unit]}`} series={[COPIES]}

@@ -1,6 +1,7 @@
 // src/pages/admin/AdminEbooks.jsx
 // Who bought which ebook, plus the catalogue: PDFs, prices and sale status.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api.js';
 import toast from '../../lib/toast.js';
 import { useAdminAuth } from '../../contexts/AdminAuthContext.jsx';
@@ -8,7 +9,15 @@ import { coverSrc, rupees } from '../../lib/ebooks.js';
 import './AdminEbooks.css';
 
 const STATUS_LABELS = { coming_soon: 'Coming soon', published: 'On sale', hidden: 'Hidden' };
-const ORDER_LABELS = { paid: 'Paid', pending: 'Pending', failed: 'Failed', all: 'All' };
+const ORDER_LABELS = { paid: 'Paid', pending: 'Pending', failed: 'Failed' };
+// What the admin can list. The first three are paid orders, split by whether the farmer got the PDF.
+const VIEWS = {
+  bought: { label: 'Bought', status: 'paid' },
+  downloaded: { label: 'Downloaded', status: 'paid', downloaded: 'yes' },
+  not_downloaded: { label: 'Not downloaded yet', status: 'paid', downloaded: 'no' },
+  pending: { label: 'Payment pending', status: 'pending' },
+  failed: { label: 'Payment failed', status: 'failed' },
+};
 const ORDER_TONES = { paid: 'success', pending: 'warn', failed: 'danger' };
 const PAGE_SIZE = 50;
 const MAX_UPLOAD = 45 * 1024 * 1024; // the server accepts 50 MB per save, for all files together
@@ -16,8 +25,20 @@ const PDFS = [['pdf_kn', 'Kannada', 'pdf_kn_name'], ['pdf', 'English', 'pdf_name
 const dateTime = (v) => (v ? new Date(v).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 const message = (err, fallback) => err?.response?.data?.message || fallback;
 
+function Download({ order }) {
+  if (order.status !== 'paid') return <span className="muted">—</span>;
+  if (!order.download_count) return <span className="badge warn">Not downloaded yet</span>;
+  return (
+    <>
+      <span className="badge success">Downloaded{order.download_count > 1 ? ` ${order.download_count} times` : ''}</span>
+      {order.last_download_at && <small className="muted">Last: {dateTime(order.last_download_at)}</small>}
+    </>
+  );
+}
+
 function Buyers({ books }) {
-  const [filters, setFilters] = useState({ status: 'paid', ebook_id: '', q: '', page: 1 });
+  const [params] = useSearchParams();
+  const [filters, setFilters] = useState({ view: VIEWS[params.get('show')] ? params.get('show') : 'bought', ebook_id: '', q: '', page: 1 });
   const [search, setSearch] = useState('');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -25,22 +46,25 @@ function Buyers({ books }) {
   useEffect(() => {
     let current = true;
     setError('');
-    api.get('/ebooks/admin/buyers', { params: { ...filters, limit: PAGE_SIZE } })
+    const { view, ...rest } = filters;
+    const { status, downloaded } = VIEWS[view];
+    api.get('/ebooks/admin/buyers', { params: { ...rest, status, downloaded, limit: PAGE_SIZE } })
       .then((r) => { if (current) setData(r.data); })
       .catch((err) => { if (current) setError(message(err, 'Could not load buyers.')); });
     return () => { current = false; };
   }, [filters]);
 
   const change = (patch) => setFilters((f) => ({ ...f, page: 1, ...patch }));
+  const counts = data && { bought: data.bought, downloaded: data.downloaded, not_downloaded: data.bought - data.downloaded };
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
   return (
     <section aria-labelledby="ebook-buyers-title">
       <h2 id="ebook-buyers-title">Who bought what</h2>
       <form className="admin-ebooks-filters" onSubmit={(e) => { e.preventDefault(); change({ q: search.trim() }); }}>
-        {Object.entries(ORDER_LABELS).map(([value, label]) => (
-          <button type="button" key={value} className={`chip ${filters.status === value ? 'active' : ''}`}
-            aria-pressed={filters.status === value} onClick={() => change({ status: value })}>{label}</button>
+        {Object.entries(VIEWS).map(([value, { label }]) => (
+          <button type="button" key={value} className={`chip ${filters.view === value ? 'active' : ''}`}
+            aria-pressed={filters.view === value} onClick={() => change({ view: value })}>{label}{counts?.[value] != null && ` (${counts[value]})`}</button>
         ))}
         <select aria-label="Ebook" value={filters.ebook_id} onChange={(e) => change({ ebook_id: e.target.value })}>
           <option value="">All ebooks</option>
@@ -58,19 +82,19 @@ function Buyers({ books }) {
             <div className="admin-empty"><div className="title">No orders found</div></div>
           ) : (
             <div className="table-responsive">
-              <table className="admin-table">
-                <thead><tr><th>Farmer</th><th>Mobile</th><th>Ebook</th><th>Amount</th><th>Status</th><th>Date</th><th>Downloads</th><th>Txn ID</th></tr></thead>
+              <table className="admin-table stack-table">
+                <thead><tr><th>Farmer</th><th>Mobile</th><th>Ebook</th><th>Amount</th><th>Payment</th><th>Date</th><th>Download</th><th>Txn ID</th></tr></thead>
                 <tbody>
                   {data.rows.map((o) => (
                     <tr key={o.id}>
                       <td><strong>{o.farmer_name || '—'}</strong></td>
-                      <td>{o.mobile}</td>
-                      <td>{o.crop} – {o.title}</td>
-                      <td>{rupees(o.amount)}</td>
-                      <td><span className={`badge ${ORDER_TONES[o.status]}`}>{ORDER_LABELS[o.status]}</span></td>
-                      <td>{dateTime(o.paid_at || o.created_at)}</td>
-                      <td title={o.last_download_at ? `Last: ${dateTime(o.last_download_at)}` : undefined}>{o.download_count}</td>
-                      <td className="muted">{o.txn_id || '—'}</td>
+                      <td data-label="Mobile">{o.mobile}</td>
+                      <td data-label="Ebook" className="wide">{o.crop} – {o.title}</td>
+                      <td data-label="Amount">{rupees(o.amount)}</td>
+                      <td data-label="Payment"><span className={`badge ${ORDER_TONES[o.status]}`}>{ORDER_LABELS[o.status]}</span></td>
+                      <td data-label="Date">{dateTime(o.paid_at || o.created_at)}</td>
+                      <td data-label="Download" className="wide"><Download order={o} /></td>
+                      <td data-label="Txn ID" className="muted wide">{o.txn_id || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -98,6 +122,8 @@ function EbookForm({ book, onDone, onCancel }) {
   const [files, setFiles] = useState({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const top = useRef(null);
+  useEffect(() => { top.current.scrollIntoView({ block: 'start' }); }, []);
   const field = (name) => ({ value: form[name], onChange: (e) => setForm((f) => ({ ...f, [name]: e.target.value })) });
   const file = (name) => (e) => setFiles((f) => ({ ...f, [name]: e.target.files[0] }));
 
@@ -126,7 +152,7 @@ function EbookForm({ book, onDone, onCancel }) {
   }
 
   return (
-    <form className="admin-ebook-form" onSubmit={save}>
+    <form ref={top} className="admin-ebook-form" onSubmit={save}>
       <h3>{book.id ? `Edit ${book.crop}` : 'Add ebook'}</h3>
       <label>Crop<input required maxLength="120" {...field('crop')} /></label>
       <label>Title<input required maxLength="180" {...field('title')} /></label>

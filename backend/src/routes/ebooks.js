@@ -19,6 +19,7 @@ router.get('/orders/:id/download', requireFarmerSession, handle(c.downloadEbook)
 // Admin: catalogue ('ebooks') and who bought what ('payments')
 router.get('/admin', ensureAdminSession, requirePermission('payments'), handle(c.adminList));
 router.get('/admin/buyers', ensureAdminSession, requirePermission('payments'), handle(c.adminBuyers));
+router.get('/admin/buyers/summary', ensureAdminSession, requirePermission('payments'), handle(c.adminBuyerSummary));
 const canEdit = [ensureAdminSession, requirePermission('ebooks'), adminMutationLimiter(), ebookUpload];
 router.post('/admin', canEdit, handle(c.adminSave));
 router.put('/admin/:id', canEdit, handle(c.adminSave));

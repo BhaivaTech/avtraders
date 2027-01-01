@@ -13,3 +13,12 @@
 .admin-ebook-form label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;min-width:0}
 .admin-ebook-form label .muted{font-weight:400}
 .admin-ebook-error{color:#b91c1c}
+@media(max-width:640px){
+.admin-ebooks .admin-page-head .btn{height:44px}
+.admin-ebook-cards article{align-items:flex-start}
+.admin-ebook-cards article .btn{flex-shrink:0;height:40px}
+.admin-ebook-form{padding:16px}
+.admin-ebook-form .btn{flex:1;height:44px}
+.admin-ebooks-filters select,.admin-ebooks-filters input{flex:1 1 100%;min-width:0}
+.admin-ebooks-filters>.btn[type=submit]{flex:1;height:44px}
+}

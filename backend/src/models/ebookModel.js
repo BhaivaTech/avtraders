@@ -133,21 +133,30 @@ export async function recordDownload(orderId) {
   );
 }
 
-export async function listBuyers({ page = 1, limit = 50, status = 'paid', ebookId, q } = {}) {
+export async function listBuyers({ page = 1, limit = 50, status = 'paid', downloaded, ebookId, q } = {}) {
   const where = [];
   const params = [];
-  if (status !== 'all') { where.push('o.status = ?'); params.push(status); }
   if (ebookId) { where.push('o.ebook_id = ?'); params.push(ebookId); }
   if (q) {
     const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
     where.push('(o.mobile LIKE ? OR u.name LIKE ? OR p.txn_id LIKE ?)');
     params.push(like, like, like);
   }
-  const from = `FROM ebook_orders o
+  const filters = () => (where.length ? `WHERE ${where.join(' AND ')}` : '');
+  const tables = `FROM ebook_orders o
      JOIN ebooks e ON e.id = o.ebook_id
      LEFT JOIN users u ON u.id = o.user_id
-     LEFT JOIN payments p ON p.id = o.payment_id
-     ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`;
+     LEFT JOIN payments p ON p.id = o.payment_id`;
+  // Counted before the status and download filters, so every button keeps its own number.
+  const [[counts]] = await pool.query(
+    `SELECT COALESCE(SUM(o.status = 'paid'), 0) AS bought,
+            COALESCE(SUM(o.status = 'paid' AND o.download_count > 0), 0) AS downloaded ${tables} ${filters()}`,
+    params
+  );
+  if (status !== 'all') { where.push('o.status = ?'); params.push(status); }
+  if (downloaded === 'yes') where.push('o.download_count > 0');
+  if (downloaded === 'no') where.push('o.download_count = 0');
+  const from = `${tables} ${filters()}`;
   const [rows] = await pool.query(
     `SELECT o.id, o.mobile, u.name AS farmer_name, e.crop, e.title, o.amount, o.status,
             o.paid_at, o.created_at, o.download_count, o.last_download_at, p.txn_id
@@ -158,5 +167,18 @@ export async function listBuyers({ page = 1, limit = 50, status = 'paid', ebookI
     `SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN o.status = 'paid' THEN o.amount ELSE 0 END), 0) AS revenue ${from}`,
     params
   );
-  return { rows, total: Number(sum.total), revenue: Number(sum.revenue), page, limit };
+  return {
+    rows, total: Number(sum.total), revenue: Number(sum.revenue), page, limit,
+    bought: Number(counts.bought), downloaded: Number(counts.downloaded),
+  };
+}
+
+/** One row per farmer who paid for an ebook: how many they bought and how many they never opened. */
+export async function summariseBuyers() {
+  const [rows] = await pool.query(
+    `SELECT u.id AS user_id, u.name, u.mobile, u.blocked, COUNT(*) AS bought, SUM(o.download_count = 0) AS not_downloaded
+     FROM ebook_orders o JOIN users u ON u.id = o.user_id
+     WHERE o.status = 'paid' GROUP BY u.id, u.name, u.mobile, u.blocked`
+  );
+  return rows.map((r) => ({ ...r, bought: Number(r.bought), not_downloaded: Number(r.not_downloaded) }));
 }

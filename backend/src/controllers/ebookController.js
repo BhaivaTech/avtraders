@@ -242,13 +242,18 @@ export async function adminSave(req, res) {
 }
 
 export async function adminBuyers(req, res) {
-  const { status, q, ebook_id: ebookId } = req.query;
+  const { status, downloaded, q, ebook_id: ebookId } = req.query;
   const result = await ebooks.listBuyers({
     page: Math.max(1, parseInt(req.query.page, 10) || 1),
     limit: Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 50)),
     status: ['paid', 'pending', 'failed', 'all'].includes(status) ? status : 'paid',
+    downloaded: ['yes', 'no'].includes(downloaded) ? downloaded : undefined,
     ebookId: Number(ebookId) || null,
     q: typeof q === 'string' ? q.trim().slice(0, 100) : '',
   });
   res.json({ ok: true, ...result });
+}
+
+export async function adminBuyerSummary(req, res) {
+  res.json({ ok: true, buyers: await ebooks.summariseBuyers() });
 }

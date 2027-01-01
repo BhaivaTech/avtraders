@@ -50,6 +50,7 @@
 .an-tile-label { color: var(--an-soft); font-size: 14px; font-weight: 600; }
 .an-tile-value { margin: 6px 0 4px; font-size: 32px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
 .an-tile-hint { color: var(--an-soft); font-size: 13px; line-height: 1.4; }
+.an-tile-link { display: inline-block; padding: 8px 0 2px; color: var(--g700, #2d5a1b); font-size: 14px; font-weight: 700; text-decoration: underline; }
 
 .an-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 18px; }
 .an-card { display: flex; flex-direction: column; min-width: 0; padding: 20px; }

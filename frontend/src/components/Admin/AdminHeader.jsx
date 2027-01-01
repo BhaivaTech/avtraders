@@ -22,7 +22,7 @@ function IconMenu({ size = 18 }) {
 
 export default function AdminHeader({ onMenuToggle }) {
   const { pathname } = useLocation();
-  const title = { dashboard: 'Dashboard', inbox: 'Inbox', quotations: 'Quotations', payments: 'Payments', tracking: 'Tracking', users: 'Users', announcements: 'Announcements', analytics: 'Analytics', dealers: 'Dealer applications', products: 'Product catalogue', settings: 'Settings' }[pathname.split('/')[2]] || 'Admin';
+  const title = { dashboard: 'Dashboard', inbox: 'Inbox', quotations: 'Quotations', payments: 'Payments', ebooks: 'Ebooks', tracking: 'Tracking', users: 'Users', announcements: 'Announcements', analytics: 'Analytics', dealers: 'Dealers', products: 'Products', settings: 'Settings' }[pathname.split('/')[2]] || 'Admin';
   const { name, role, loading } = useAdminAuth();
   const colors = ROLE_COLORS[role] || ROLE_COLORS.support;
 
@@ -43,7 +43,7 @@ export default function AdminHeader({ onMenuToggle }) {
             marginRight: '8px',
           }}>
             {name && (
-              <span style={{
+              <span className="admin-header-name" style={{
                 fontSize: '13px',
                 fontWeight: 600,
                 color: 'var(--admin-text, #111)',

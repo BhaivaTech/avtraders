@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api.js';
 import './AdminDealers.css';
 
@@ -11,6 +11,9 @@ export default function AdminDealers() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const application = useRef(null);
+  const openId = detail?.dealer.id;
+  useEffect(() => { if (openId) application.current.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [openId]);
   async function load() {
     try {
       const applications = await api.get('/admin/dealers', { params: { status } });
@@ -49,11 +52,11 @@ export default function AdminDealers() {
       <h2>Applications</h2><label>Status <select value={status} onChange={e => { setStatus(e.target.value); setDetail(null); }}>
         {['pending', 'approved', 'rejected', 'all'].map(s => <option key={s}>{s}</option>)}
       </select></label><button onClick={load} disabled={busy}>Refresh</button>
-      <div className="dealer-admin-table"><table><thead><tr><th>Dealer / firm</th><th>Phone</th><th>Status</th><th>Review</th></tr></thead><tbody>
-        {dealers.map(d => <tr key={d.id}><td><strong>{d.name}</strong><br />{d.firm_name}</td><td>{d.phone}</td><td>{d.status}</td><td><button disabled={busy} onClick={() => review(d.id)}>View</button></td></tr>)}
+      <div className="dealer-admin-table"><table className="stack-table"><thead><tr><th>Dealer / firm</th><th>Phone</th><th>Status</th><th>Review</th></tr></thead><tbody>
+        {dealers.map(d => <tr key={d.id}><td><strong>{d.name}</strong><br />{d.firm_name}</td><td data-label="Phone">{d.phone}</td><td data-label="Status">{d.status}</td><td className="wide"><button disabled={busy} onClick={() => review(d.id)}>View</button></td></tr>)}
       </tbody></table></div>{!dealers.length && <p>No {status === 'all' ? '' : status} applications.</p>}
     </section><section className="dealer-admin-card"><h2>Product catalogue</h2><p>Approved distributors can browse published products, pack sizes and current prices in their dashboard.</p><p>The super admin manages products and categories from the Products menu.</p>    </section></div>
-    {detail && <section className="dealer-admin-card"><button onClick={() => setDetail(null)}>Close application</button><h2>{detail.dealer.firm_name}</h2>
+    {detail && <section ref={application} className="dealer-admin-card"><button onClick={() => setDetail(null)}>Close application</button><h2>{detail.dealer.firm_name}</h2>
       <dl>{[['Dealer', detail.dealer.name], ['Mobile', detail.dealer.phone], ['Email', detail.dealer.email || 'Not provided'], ['GST', detail.dealer.gst], ['Address', `${detail.dealer.village_post}, ${detail.dealer.taluk}, ${detail.dealer.district} — ${detail.dealer.pincode}`], ['Status', detail.dealer.status], ['Rejection reason', detail.dealer.rejection_reason || '—']].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <h3>Verification documents</h3>{detail.documents.map(doc => <button key={doc.id} onClick={() => download(doc)}>{doc.type}: {doc.file_name}</button>)}
       {detail.dealer.status === 'pending' && <div className="dealer-admin-decision"><button disabled={busy} onClick={() => decide('approve')}>Approve dealer</button><label>Reason for rejection<textarea maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></label><button disabled={busy || !reason.trim()} onClick={() => decide('reject')}>Reject application</button></div>}

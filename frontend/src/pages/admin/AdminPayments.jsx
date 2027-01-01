@@ -76,7 +76,7 @@ export default function AdminPayments() {
           </div>
         ) : (
           <div className="table-responsive">
-            <table className="admin-table">
+            <table className="admin-table stack-table">
               <thead>
                 <tr>
                   <th>Farmer</th>
@@ -93,13 +93,13 @@ export default function AdminPayments() {
                 {payments.map((p) => (
                   <tr key={p.id}>
                     <td><strong>{p.farmer_name || '—'}</strong></td>
-                    <td>{p.farmer_mobile || '—'}</td>
-                    <td>{p.ebook_crop ? `${p.ebook_crop} ebook` : 'Quotation'}</td>
-                    <td>₹{Number(p.amount || 0).toLocaleString('en-IN')}</td>
-                    <td>{p.provider || '—'}</td>
-                    <td className="muted">{p.txn_id || '—'}</td>
-                    <td>{new Date(p.created_at).toLocaleDateString()}</td>
-                    <td><StatusBadge status={p.status} /></td>
+                    <td data-label="Mobile">{p.farmer_mobile || '—'}</td>
+                    <td data-label="For">{p.ebook_crop ? `${p.ebook_crop} ebook` : 'Quotation'}</td>
+                    <td data-label="Amount">₹{Number(p.amount || 0).toLocaleString('en-IN')}</td>
+                    <td data-label="Provider">{p.provider || '—'}</td>
+                    <td data-label="Txn ID" className="muted wide">{p.txn_id || '—'}</td>
+                    <td data-label="Date">{new Date(p.created_at).toLocaleDateString('en-IN')}</td>
+                    <td data-label="Status"><StatusBadge status={p.status} /></td>
                   </tr>
                 ))}
               </tbody>

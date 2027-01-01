@@ -353,9 +353,6 @@
   .catalogue-filters label {
     min-width:130px
   }
-  .catalogue table {
-    min-width:640px
-  }
   .catalogue-pagination {
     align-items:start;
     flex-direction:column
@@ -390,15 +387,15 @@
   cursor:pointer
 }
 @media (max-width: 700px) {
-  .catalogue:not(.catalogue-admin) .catalogue-table-wrap { border: 0; background: transparent; overflow: visible; }
-  .catalogue:not(.catalogue-admin) table { display: block; min-width: 0; }
-  .catalogue:not(.catalogue-admin) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .catalogue:not(.catalogue-admin) tbody { display: grid; gap: 14px; }
-  .catalogue:not(.catalogue-admin) tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 12px; border: 1px solid #dce6de; border-radius: 14px; background: white; }
-  .catalogue:not(.catalogue-admin) td { border: 0; padding: 10px; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-  .catalogue:not(.catalogue-admin) td:first-child, .catalogue:not(.catalogue-admin) td:last-child { grid-column: 1 / -1; }
-  .catalogue:not(.catalogue-admin) td:first-child { font-size: 16px; border-bottom: 1px solid #edf1ed; padding-bottom: 14px; }
-  .catalogue:not(.catalogue-admin) td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; font-size: 11px; color: #66786d; margin-bottom: 7px; }
+  .catalogue .catalogue-table-wrap { border: 0; background: transparent; overflow: visible; }
+  .catalogue table { position: relative; display: block; min-width: 0; }
+  .catalogue thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .catalogue tbody { display: grid; gap: 14px; }
+  .catalogue tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 12px; border: 1px solid #dce6de; border-radius: 14px; background: white; }
+  .catalogue td { border: 0; padding: 10px; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .catalogue td:first-child, .catalogue td:last-child { grid-column: 1 / -1; }
+  .catalogue td:first-child { font-size: 16px; border-bottom: 1px solid #edf1ed; padding-bottom: 14px; }
+  .catalogue td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; font-size: 11px; color: #66786d; margin-bottom: 7px; }
   .catalogue:not(.catalogue-admin) td:last-child button { width: 100%; padding: 11px; background: #f1f7f3; }
-  .catalogue:not(.catalogue-admin) td[data-label="Category"] { grid-column: 1 / -1; }
+  .catalogue td[data-label="Category"] { grid-column: 1 / -1; }
 }

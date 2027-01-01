@@ -144,9 +144,7 @@ function AdminAnnouncementsInner() {
       ends_at:   toLocalInput(item.ends_at),
     });
     // Scroll the form into view on small screens.
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    document.querySelector('.admin-ann-container')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function toLocalInput(value) {

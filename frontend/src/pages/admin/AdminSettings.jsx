@@ -298,7 +298,7 @@ function AdminUsersSection() {
         <div className="settings-note">Loading…</div>
       ) : (
         <div className="table-wrap">
-          <table className="au-table">
+          <table className="au-table stack-table">
             <thead>
               <tr>{['Name', 'Email', 'Role', 'Status', 'Actions'].map((h) => <th key={h}>{h}</th>)}</tr>
             </thead>
@@ -306,14 +306,14 @@ function AdminUsersSection() {
               {visibleUsers.map((u) => (
                 <tr key={u.id} className={u.is_active ? '' : 'row-inactive'}>
                   <td className="cell-name">{u.name}</td>
-                  <td className="cell-email">{u.email}</td>
-                  <td><RoleBadge role={u.role} /></td>
-                  <td>
+                  <td data-label="Email" className="cell-email wide">{u.email}</td>
+                  <td data-label="Role"><RoleBadge role={u.role} /></td>
+                  <td data-label="Status">
                     <span className={'status-pill ' + (u.is_active ? 'ok' : 'off')}>
                       {u.is_active ? 'Active' : 'Inactive'}
                     </span>
                   </td>
-                  <td>
+                  <td className="wide">
                     <div className="au-actions">
                       <button
                         className="btn tiny"

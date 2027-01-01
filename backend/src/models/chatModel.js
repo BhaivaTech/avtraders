@@ -81,6 +81,8 @@ export async function getAllChatsForAdmin({ search, status, page = 1, limit = 10
     SELECT
       c.id,
       c.status,
+      c.user_id,
+      u.blocked,
       u.name,
       u.mobile,
       (
