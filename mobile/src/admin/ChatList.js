@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { api } from '../api';
 import { useChatEvents } from '../socket';
 import { colors, fonts } from '../theme';
-import { Empty, ErrorNote, Header, Icon, IconButton, Loading } from '../ui';
+import { Chips, Empty, ErrorNote, Header, Loading, SearchBox } from '../ui';
 
 const PAGE = 30;
 const FILTERS = [['', 'All'], ['UNREAD', 'Unread']];
 const formatMobile = (m) => `${m.slice(0, 5)} ${m.slice(5)}`;
 
-export default function ChatList({ admin, active, onOpen, onLogout }) {
+/** The same list is used to choose a farmer for a quotation, with another `title`. */
+export default function ChatList({ title = 'Farmer chats', subtitle, active, onOpen, right }) {
   const [chats, setChats] = useState(null);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
@@ -68,27 +69,13 @@ export default function ChatList({ admin, active, onOpen, onLogout }) {
     stale.current = true; // opening marks it read
     onOpen({ id: c.id, name: c.name, mobile: c.mobile });
   }
-  const confirmLogout = () => Alert.alert('Log out?', 'You will stop getting notifications on this phone.', [
-    { text: 'Stay logged in', style: 'cancel' },
-    { text: 'Log out', style: 'destructive', onPress: () => onLogout().catch((err) => setError(err.message)) },
-  ]);
 
   return (
     <View style={s.fill}>
-      <Header title="Farmer chats" subtitle={admin.name} right={<IconButton name="log-out" label="Log out" color={colors.white} onPress={confirmLogout} />} />
+      <Header title={title} subtitle={subtitle} right={right} />
       <View style={s.tools}>
-        <View style={s.searchBox}>
-          <Icon name="search" size={19} color={colors.soft} />
-          <TextInput value={query} onChangeText={setQuery} placeholder="Name or mobile number" placeholderTextColor="#74806d" accessibilityLabel="Search chats" autoCorrect={false} style={s.search} />
-          {query ? <IconButton name="x" label="Clear search" color={colors.soft} onPress={() => setQuery('')} /> : null}
-        </View>
-        <View style={s.filters}>
-          {FILTERS.map(([value, label]) => (
-            <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: status === value }} onPress={() => setStatus(value)} style={[s.filter, status === value && s.filterOn]}>
-              <Text style={[s.filterText, status === value && s.filterTextOn]}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <SearchBox value={query} onChange={setQuery} placeholder="Name or mobile number" label="Search chats" />
+        <Chips options={FILTERS} value={status} onChange={setStatus} />
       </View>
       {error ? <View style={s.error}><ErrorNote message={error} onRetry={reload} /></View> : null}
       {!chats && !error ? <Loading label="Loading chats…" /> : (
@@ -132,13 +119,6 @@ export default function ChatList({ admin, active, onOpen, onLogout }) {
 const s = StyleSheet.create({
   fill: { flex: 1 },
   tools: { padding: 14, gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
-  searchBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: colors.line, borderRadius: 26, paddingLeft: 16, minHeight: 52, backgroundColor: colors.white },
-  search: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 10, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
-  filters: { flexDirection: 'row', gap: 10 },
-  filter: { minHeight: 44, paddingHorizontal: 20, borderRadius: 22, borderWidth: 1.5, borderColor: colors.line, justifyContent: 'center' },
-  filterOn: { backgroundColor: colors.greenDark, borderColor: colors.greenDark },
-  filterText: { fontFamily: fonts.strong, fontSize: 15, color: colors.soft },
-  filterTextOn: { color: colors.white },
   error: { padding: 14 },
   more: { padding: 18 },
   chat: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.line },

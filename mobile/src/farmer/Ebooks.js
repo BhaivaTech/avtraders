@@ -3,17 +3,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { api, fileUrl } from '../api';
-import { siteUrl } from '../../app-settings';
+import { api, coverUrl } from '../api';
 import { isSaved, openEbook, saveEbook } from '../ebookFiles';
 import { colors, fonts } from '../theme';
 import { Button, Empty, ErrorNote, Header, Loading, T } from '../ui';
 
 const LANGUAGES = [['kn', 'Kannada'], ['en', 'English']];
-// Covers live with the website; other uploads live with the backend.
-const cover = (path) => (path?.startsWith('/images/')
-  ? siteUrl + path.replace(/\.png$/, '.webp')
-  : fileUrl(path));
 
 export default function Ebooks({ farmer }) {
   const key = `ebooks:${farmer.id}`;
@@ -65,7 +60,7 @@ export default function Ebooks({ farmer }) {
         {books?.map((b) => (
           <View key={b.order_id} style={s.book}>
             <View style={s.row}>
-              <Image source={{ uri: cover(b.cover) }} style={s.cover} resizeMode="cover" />
+              <Image source={{ uri: coverUrl(b.cover) }} style={s.cover} resizeMode="cover" />
               <View style={s.info}>
                 <Text style={s.crop}>{b.crop}</Text>
                 <T kind="heading">{b.title}</T>

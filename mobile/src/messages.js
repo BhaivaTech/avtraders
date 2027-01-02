@@ -24,6 +24,7 @@ export function toBubble(row) {
     at: row.created_at,
     file: row.file_path || null,
     kind: row.file_path ? (row.kind || 'other') : null,
+    seconds: Number(row.duration_seconds) || 0,
     fileName: meta.original_name || row.original_name || null,
     quote: isQuote ? { amount: Number(meta.amount), state: paymentState(meta) } : null,
     spray: meta.spray ? SPRAY.filter(([k]) => meta.spray[k]).map(([k, label]) => [label, meta.spray[k]]) : [],
@@ -49,6 +50,9 @@ export function timeLabel(value) {
   return `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
 }
 
+/** Seconds as minutes and seconds: 75 becomes 1:15. */
+export const clock = (seconds) => `${Math.floor((seconds || 0) / 60)}:${String(Math.floor((seconds || 0) % 60)).padStart(2, '0')}`;
+
 /** Newest first (for an inverted list), marking the first message of each day. */
 export function toList(rows, now) {
   let previous = null;
@@ -65,4 +69,7 @@ export function toList(rows, now) {
 export const textParts = (text) => text.split(/(https?:\/\/[^\s<>"]+)/g).filter(Boolean)
   .map((t) => ({ text: t, link: /^https?:\/\//.test(t) }));
 
-export const rupees = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
+export function rupees(amount) {
+  const n = Number(amount || 0);
+  return `₹${n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+}

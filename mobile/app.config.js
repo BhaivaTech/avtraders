@@ -23,7 +23,6 @@ module.exports = {
     ...(hasFirebase && { googleServicesFile: googleServices }),
     allowBackup: false,
     blockedPermissions: [
-      'android.permission.RECORD_AUDIO',
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
       'android.permission.SYSTEM_ALERT_WINDOW',
@@ -33,7 +32,8 @@ module.exports = {
     'expo-font',
     'expo-asset',
     ['expo-splash-screen', { image: './assets/logo.png', imageWidth: 160, backgroundColor: app.background }],
-    ['expo-image-picker', { cameraPermission: 'Take photos of your crop to send in the chat.', microphonePermission: false }],
+    ['expo-image-picker', { cameraPermission: 'Take photos of your crop to send in the chat.' }],
+    ['expo-audio', { microphonePermission: 'Record voice messages to send in the chat.', enableBackgroundPlayback: false }],
     ['expo-notifications', { icon: './assets/notification.png', color: '#2f5a37', defaultChannel: 'messages' }],
     ['expo-build-properties', { android: { usesCleartextTraffic: allowHttp } }],
   ],

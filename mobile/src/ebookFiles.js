@@ -11,7 +11,7 @@ export const isSaved = (orderId, lang) => fileFor(orderId, lang).exists;
 
 export async function saveEbook(orderId, lang, onProgress) {
   await api.post(`/ebooks/orders/${orderId}/prepare?lang=${lang}`, {}, { timeout: 180000 });
-  const bytes = new Uint8Array(await api.get(`/ebooks/orders/${orderId}/download?lang=${lang}`, { binary: true, timeout: 600000, onProgress }));
+  const bytes = await api.get(`/ebooks/orders/${orderId}/download?lang=${lang}`, { binary: true, timeout: 600000, onProgress });
   if (String.fromCharCode(...bytes.slice(0, 5)) !== '%PDF-') throw new Error('The download did not finish. Please try again.');
   if (!folder().exists) folder().create({ intermediates: true });
   // Written under another name first: a half-written book is never shown as saved.

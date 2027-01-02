@@ -40,6 +40,8 @@ if (action === 'start') {
   const { version, versionCode } = require('../app-settings.js');
   const key = signingKey();
   expo('prebuild', '--platform', 'android', '--clean', '--no-install');
+  // The usual CMake (3.22.1) stops on Windows when a file path is longer than 260 letters. This one does not.
+  fs.appendFileSync(path.join(root, 'android', 'app', 'build.gradle'), '\nandroid.externalNativeBuild.cmake.version = "3.31.6"\n');
   const wrapper = path.join(root, 'android', 'gradle', 'wrapper', 'gradle-wrapper.jar');
   const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, 'bin', 'java') : 'java';
   const signing = {

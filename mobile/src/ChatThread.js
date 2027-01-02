@@ -2,18 +2,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
 import { api, fileUrl } from './api';
-import { photoPart } from './photoPart';
+import { choosePhotos, photoFile } from './photos';
 import { useChatEvents } from './socket';
 import { colors, fonts } from './theme';
 import { Empty, ErrorNote, Icon, IconButton, Loading, T } from './ui';
 import { rupees, textParts, timeLabel, toList } from './messages';
+import { filePart } from './uploads';
+import { VoiceBar, VoiceNote, askForMicrophone } from './Voice';
 
 const MAX_PHOTOS = 5;
 const open = (url) => Linking.openURL(url).catch(() => Alert.alert('Could not open', 'No app on this phone can open this file.'));
 
-const FILE_LABELS = { pdf: ['file-text', 'Open PDF'], audio: ['mic', 'Play voice note'], video: ['play-circle', 'Play video'] };
+const FILE_LABELS = { pdf: ['file-text', 'Open PDF'], video: ['play-circle', 'Play video'] };
 
 function Attachment({ bubble, onPhoto }) {
   if (!bubble.file) return null;
@@ -25,6 +26,7 @@ function Attachment({ bubble, onPhoto }) {
       </Pressable>
     );
   }
+  if (bubble.kind === 'audio') return <VoiceNote uri={uri} seconds={bubble.seconds} />;
   const [icon, label] = FILE_LABELS[bubble.kind] || ['paperclip', 'Open file'];
   return (
     <Pressable accessibilityRole="button" onPress={() => open(uri)} style={s.file}>
@@ -60,6 +62,7 @@ function Bubble({ bubble, mine, onPhoto, onPayQuote }) {
         ) : null}
         {quote?.state === 'paid' ? <Text style={s.paid}>Paid</Text> : null}
         {quote?.state === 'pending' ? <Text style={s.time}>Payment is being checked</Text> : null}
+        {quote?.state === 'unpaid' && mine ? <Text style={s.unpaid}>Not paid yet</Text> : null}
         {quote?.state === 'unpaid' && onPayQuote ? (
           <Pressable accessibilityRole="button" onPress={onPayQuote} style={s.pay}><Text style={s.payText}>Pay on our website</Text></Pressable>
         ) : null}
@@ -73,14 +76,17 @@ function Bubble({ bubble, mine, onPhoto, onPayQuote }) {
  * chatId      null when the farmer has not written yet
  * onChatId    receives the id created by the first message
  * onLoaded    receives the rows after every load
+ * actions     buttons above the message box
+ * version     loads the messages again when it changes
  */
-export default function ChatThread({ role, mobile, chatId, onChatId, onLoaded, onPayQuote, emptyTitle, emptyText, bottomInset = false }) {
+export default function ChatThread({ role, mobile, chatId, onChatId, onLoaded, onPayQuote, emptyTitle, emptyText, actions, version, bottomInset = false }) {
   const { bottom } = useSafeAreaInsets();
   const [rows, setRows] = useState(chatId ? null : []);
   const [error, setError] = useState('');
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState([]);
   const [sending, setSending] = useState(null);
+  const [voice, setVoice] = useState(false); // the recording bar is open
   const [photo, setPhoto] = useState(null);
   const current = useRef(chatId);
   current.current = chatId;
@@ -108,7 +114,7 @@ export default function ChatThread({ role, mobile, chatId, onChatId, onLoaded, o
   }, [load]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  useEffect(() => { load(chatId); }, [chatId, load]);
+  useEffect(() => { load(chatId); }, [chatId, load, version]);
   useChatEvents((name, payload) => {
     if (name === 'chat:status') return; // changes nothing on this screen
     if (name === 'connect' || (chatId && Number(payload.chat_id) === Number(chatId))) loadSoon();
@@ -117,21 +123,41 @@ export default function ChatThread({ role, mobile, chatId, onChatId, onLoaded, o
   const items = useMemo(() => toList(rows || []), [rows]);
 
   async function addPhotos(fromCamera) {
+    const chosen = await choosePhotos(fromCamera, { limit: MAX_PHOTOS - photos.length });
+    if (chosen.length) setPhotos((old) => [...old, ...chosen].slice(0, MAX_PHOTOS));
+  }
+
+  /** Sends one message and returns its chat id. */
+  async function post(fields, file, onProgress) {
+    const form = new FormData();
+    Object.entries({ mobile, sender_role: role, ...fields }).forEach(([key, value]) => form.append(key, String(value)));
+    if (file) {
+      // A connection that was quiet for a while may be closed, and a file is not sent a second time by itself.
+      await api.get('/health', { timeout: 20000 });
+      form.append('file', ...await filePart(file));
+    }
+    const res = await api.post('/chat/message', form, { timeout: file ? 180000 : 30000, onProgress });
+    return res.message.chat_id;
+  }
+  function showSent(id) {
+    setSending(null);
+    if (id && id !== chatId) onChatId?.(id);
+    else loadSoon();
+  }
+
+  async function sendVoice({ seconds, ...file }) {
+    if (sending) return;
+    setError('');
+    let id = chatId;
+    const progress = (p) => setSending(`Sending voice message: ${Math.round(p * 100)}%`);
+    progress(0);
     try {
-      if (fromCamera) {
-        const { granted } = await ImagePicker.requestCameraPermissionsAsync();
-        if (!granted) {
-          Alert.alert('Camera is not allowed', 'Allow the camera for this app in your phone settings, or choose a photo from your gallery.');
-          return;
-        }
-      }
-      const options = { mediaTypes: ['images'], quality: 0.5, exif: false };
-      const result = fromCamera
-        ? await ImagePicker.launchCameraAsync(options)
-        : await ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: true, selectionLimit: MAX_PHOTOS - photos.length });
-      if (!result.canceled) setPhotos((old) => [...old, ...result.assets].slice(0, MAX_PHOTOS));
-    } catch {
-      Alert.alert('Could not add the photo', 'Please try again.');
+      id = await post({ audio_duration: seconds }, file, progress);
+      setVoice(false);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      showSent(id);
     }
   }
 
@@ -148,13 +174,7 @@ export default function ChatThread({ role, mobile, chatId, onChatId, onLoaded, o
         const done = total - left.length;
         const progress = (p) => setSending(total ? `Sending photo ${done + 1} of ${total}: ${Math.round(p * 100)}%` : 'Sending…');
         progress(0);
-        const form = new FormData();
-        form.append('mobile', mobile);
-        form.append('sender_role', role);
-        if (words) form.append('text', words);
-        if (left.length) form.append('file', ...await photoPart(left[0], done));
-        const res = await api.post('/chat/message', form, { timeout: left.length ? 180000 : 30000, onProgress: progress });
-        id = res.message.chat_id;
+        id = await post(words ? { text: words } : {}, left.length ? photoFile(left[0], `photo-${done + 1}`) : null, progress);
         // What was sent leaves the box at once, so trying again never sends it twice.
         words = '';
         setText('');
@@ -164,13 +184,11 @@ export default function ChatThread({ role, mobile, chatId, onChatId, onLoaded, o
     } catch (err) {
       setError(err.message);
     } finally {
-      setSending(null);
-      if (id && id !== chatId) onChatId?.(id);
-      else loadSoon();
+      showSent(id);
     }
   }
 
-  const canSend = !sending && (text.trim() || photos.length);
+  const hasMessage = !!text.trim() || photos.length > 0;
   return (
     <KeyboardAvoidingView behavior="padding" style={s.fill}>
       {rows === null && !error ? <Loading label="Loading messages…" /> : (
@@ -185,9 +203,10 @@ export default function ChatThread({ role, mobile, chatId, onChatId, onLoaded, o
           ListEmptyComponent={error ? null : <Empty icon="message-circle" title={emptyTitle}>{emptyText}</Empty>}
         />
       )}
-      {error ? <View style={s.errorWrap}><ErrorNote message={error} onRetry={text || photos.length ? send : () => load()} /></View> : null}
+      {error ? <View style={s.errorWrap}><ErrorNote message={error} onRetry={voice ? undefined : hasMessage ? send : () => load()} /></View> : null}
 
       <View style={[s.composer, bottomInset && { paddingBottom: bottom + 8 }]}>
+        {voice ? null : actions}
         {photos.length ? (
           <View style={s.previews}>
             {photos.map((p, i) => (
@@ -201,24 +220,32 @@ export default function ChatThread({ role, mobile, chatId, onChatId, onLoaded, o
           </View>
         ) : null}
         {sending ? <T kind="small" accessibilityLiveRegion="polite" style={s.sending}>{sending}</T> : null}
-        <View style={s.row}>
-          <IconButton name="camera" label="Take a photo" onPress={() => addPhotos(true)} disabled={!!sending || photos.length >= MAX_PHOTOS} />
-          <IconButton name="image" label="Choose photos" onPress={() => addPhotos(false)} disabled={!!sending || photos.length >= MAX_PHOTOS} />
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            placeholder="Write a message"
-            placeholderTextColor="#74806d"
-            accessibilityLabel="Message"
-            multiline
-            maxLength={5000}
-            editable={!sending}
-            style={s.box}
-          />
-          <Pressable accessibilityRole="button" accessibilityLabel="Send" onPress={send} disabled={!canSend} style={[s.send, !canSend && s.sendOff]}>
-            {sending ? <ActivityIndicator color={colors.white} /> : <Icon name="send" size={20} color={colors.white} />}
-          </Pressable>
-        </View>
+        {voice ? <VoiceBar sending={sending} onSend={sendVoice} onClose={() => { setVoice(false); setError(''); }} /> : (
+          <View style={s.row}>
+            <IconButton name="camera" label="Take a photo" onPress={() => addPhotos(true)} disabled={!!sending || photos.length >= MAX_PHOTOS} />
+            <IconButton name="image" label="Choose photos" onPress={() => addPhotos(false)} disabled={!!sending || photos.length >= MAX_PHOTOS} />
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder="Write a message"
+              placeholderTextColor="#74806d"
+              accessibilityLabel="Message"
+              multiline
+              maxLength={5000}
+              editable={!sending}
+              style={s.box}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={hasMessage || sending ? 'Send' : 'Record a voice message'}
+              onPress={hasMessage ? send : async () => { if (await askForMicrophone()) setVoice(true); }}
+              disabled={!!sending}
+              style={[s.send, sending && s.sendOff]}
+            >
+              {sending ? <ActivityIndicator color={colors.white} /> : <Icon name={hasMessage ? 'send' : 'mic'} size={20} color={colors.white} />}
+            </Pressable>
+          </View>
+        )}
       </View>
 
       <Modal visible={!!photo} transparent animationType="fade" onRequestClose={() => setPhoto(null)}>
@@ -250,6 +277,7 @@ const s = StyleSheet.create({
   quoteLabel: { fontFamily: fonts.strong, fontSize: 14, color: colors.soft },
   quoteAmount: { fontFamily: fonts.title, fontSize: 28, lineHeight: 35, color: colors.ink },
   paid: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.pale, fontFamily: fonts.bold, fontSize: 14, color: colors.greenDark },
+  unpaid: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.warnBg, fontFamily: fonts.bold, fontSize: 14, color: colors.warn },
   pay: { minHeight: 48, borderRadius: 10, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   payText: { fontFamily: fonts.bold, fontSize: 15, color: colors.white },
   errorWrap: { padding: 12 },

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dayLabel, textParts, timeLabel, toBubble, toList } from '../src/messages.js';
+import { clock, dayLabel, rupees, textParts, timeLabel, toBubble, toList } from '../src/messages.js';
 
 const now = new Date(2027, 0, 10, 15, 0);
 const row = (id, at, extra = {}) => ({ id, sender_role: 'farmer', text: 'hi', meta: '{}', created_at: at, ...extra });
@@ -26,6 +26,12 @@ test('survives broken data', () => {
   assert.equal(dayLabel(b.at, now) + timeLabel(b.at), '');
 });
 
+test('reads how long a voice message is', () => {
+  assert.equal(toBubble(row(1, now, { file_path: '/uploads/images/a.m4a', kind: 'audio', duration_seconds: 75 })).seconds, 75);
+  assert.equal(toBubble(row(1, now, { duration_seconds: null })).seconds, 0);
+  assert.deepEqual([0, 9.9, 75, 300, undefined].map(clock), ['0:00', '0:09', '1:15', '5:00', '0:00']);
+});
+
 test('finds only web links in text', () => {
   assert.deepEqual(textParts('Track: https://a.in/x ok javascript:alert(1)').filter((p) => p.link).map((p) => p.text), ['https://a.in/x']);
 });
@@ -33,4 +39,8 @@ test('finds only web links in text', () => {
 test('shows midnight and noon correctly', () => {
   assert.equal(timeLabel(new Date(2027, 0, 1, 0, 5)), '12:05 am');
   assert.equal(timeLabel(new Date(2027, 0, 1, 12, 0)), '12:00 pm');
+});
+
+test('writes rupees the Indian way', () => {
+  assert.deepEqual([0, 1250, 1250.5, '199.00', 1234567].map(rupees), ['₹0', '₹1,250', '₹1,250.50', '₹199', '₹12,34,567']);
 });

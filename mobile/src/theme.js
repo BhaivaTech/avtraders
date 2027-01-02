@@ -11,6 +11,8 @@ export const colors = {
   white: '#ffffff',
   danger: '#a3341f',
   dangerBg: '#fbeae5',
+  warn: '#7a4d00',
+  warnBg: '#fcf0d4',
 };
 export const fonts = {
   title: 'DMSerifDisplay_400Regular',

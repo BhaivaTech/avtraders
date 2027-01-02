@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { api } from '../api';
-import { Button, ErrorNote, Field, LoginPage, T } from '../ui';
+import { Button, ErrorNote, Field, LoginPage, PasswordField, T } from '../ui';
 import OtpForm from '../OtpForm';
 
 const step = { loginStep: true };
@@ -62,7 +62,7 @@ export default function Login({ expired, onDone }) {
   }
 
   return (
-    <LoginPage title="AV Admin" intro="Read and answer farmer chats.">
+    <LoginPage title="AV Admin" intro="Chats, quotations, payments, ebooks and dealers.">
       {sent ? (
         <OtpForm
           sentTo={`We sent a code to ${email.trim()}.`}
@@ -75,7 +75,7 @@ export default function Login({ expired, onDone }) {
         <>
           {expired ? <T>Your login ended. Please log in again.</T> : null}
           <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" returnKeyType="next" onSubmitEditing={() => passwordInput.current?.focus()} />
-          <Field label="Password" inputRef={passwordInput} value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" onSubmitEditing={start} />
+          <PasswordField inputRef={passwordInput} value={password} onChangeText={setPassword} autoComplete="current-password" onSubmitEditing={start} />
           <ErrorNote message={error} />
           <Button title="Get login code" onPress={start} busy={busy} />
         </>

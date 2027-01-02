@@ -4,8 +4,8 @@ One project, two Android apps:
 
 | App | Name on the phone | Who uses it | What it does |
 | --- | --- | --- | --- |
-| `farmer` | AV Traders | Farmers | WhatsApp-code login, chat with photos, bought ebooks saved for offline reading, announcements |
-| `admin` | AV Admin | Clinic team | Email, password and code login, chat list, replies with photos, farmer details |
+| `farmer` | AV Traders | Farmers | WhatsApp-code login, chat with photos and voice messages, bought ebooks saved for offline reading, announcements |
+| `admin` | AV Admin | Clinic team | Email, password and code login, chats with photos and voice messages, quotations and tracking, farmers (everyone who logged in), payments, ebooks (prices, PDFs, buyers), dealers, analytics |
 
 Both use the website's backend. Names, the server address, phone number and version are in `app-settings.js`.
 
@@ -14,7 +14,7 @@ Both use the website's backend. Names, the server address, phone number and vers
 Run `npm install` once in this folder, then:
 
 - `npm run farmer` / `npm run admin`: open the app for development
-- `npm test`: test the message logic
+- `npm test`: test the message, date and form checks
 - `npm run apk:farmer` / `npm run apk:admin`: make a signed APK in `mobile/apk`
 
 Building needs Java 17 and the Android SDK. The right Node version is installed inside this folder.

@@ -1,5 +1,5 @@
 // Small building blocks shared by both apps.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
@@ -9,12 +9,13 @@ export const Icon = ({ name, size = 22, color = colors.ink }) => <Feather name={
 
 export const T = ({ kind = 'body', style, ...rest }) => <Text style={[text[kind], style]} {...rest} />;
 
-export function Button({ title, onPress, busy, disabled, plain, icon, style }) {
+export function Button({ title, label, onPress, busy, disabled, plain, icon, style }) {
   const off = disabled || busy;
   const fg = plain ? colors.green : colors.white;
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: !!off, busy: !!busy }}
       onPress={onPress}
       disabled={off}
@@ -42,6 +43,62 @@ export function Field({ label, hint, error, inputRef, ...input }) {
       {error ? <T style={s.fieldError}>{error}</T> : hint ? <T kind="small">{hint}</T> : null}
     </View>
   );
+}
+
+/** A password box with an eye button that shows or hides what was typed. */
+export function PasswordField({ label = 'Password', inputRef, ...input }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <View style={s.field}>
+      <T kind="label">{label}</T>
+      <View>
+        <TextInput
+          ref={inputRef}
+          accessibilityLabel={label}
+          secureTextEntry={!shown}
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={[s.input, s.inputWithIcon]}
+          {...input}
+        />
+        <View style={s.inputIcon}>
+          <IconButton name={shown ? 'eye-off' : 'eye'} label={shown ? 'Hide password' : 'Show password'} color={colors.soft} onPress={() => setShown(!shown)} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+export function SearchBox({ value, onChange, placeholder, label }) {
+  return (
+    <View style={s.searchBox}>
+      <Icon name="search" size={19} color={colors.soft} />
+      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor="#74806d" accessibilityLabel={label} autoCorrect={false} style={s.search} />
+      {value ? <IconButton name="x" label="Clear search" color={colors.soft} onPress={() => onChange('')} /> : null}
+    </View>
+  );
+}
+
+/** One row of filter buttons. `options`: [[value, label]] */
+export function Chips({ options, value, onChange }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={s.chipRow} contentContainerStyle={s.chips}>
+      {options.map(([key, label]) => {
+        const on = key === value;
+        return (
+          <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(key)} style={[s.chip, on && s.chipOn]}>
+            <Text style={[s.chipText, on && s.chipTextOn]}>{label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+const TONES = { good: [colors.greenDark, colors.pale], warn: [colors.warn, colors.warnBg], off: [colors.soft, colors.mist], bad: [colors.danger, colors.dangerBg] };
+export function Tag({ tone, children }) {
+  const [color, backgroundColor] = TONES[tone];
+  return <View style={[s.tag, { backgroundColor }]}><Text style={[s.tagText, { color }]}>{children}</Text></View>;
 }
 
 export function ErrorNote({ message, onRetry }) {
@@ -102,17 +159,18 @@ export function LoginPage({ title, intro, children }) {
 /** `tabs`: [{ key, label, icon, dot }] */
 export function TabBar({ tabs, current, onChange }) {
   const { bottom } = useSafeAreaInsets();
+  const many = tabs.length > 5;
   return (
     <View style={[s.tabs, { paddingBottom: bottom + 6 }]} accessibilityRole="tablist">
       {tabs.map((t) => {
         const on = t.key === current;
         return (
           <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.dot ? `${t.label}, new message` : t.label} onPress={() => onChange(t.key)} style={s.tab}>
-            <View style={[s.tabIcon, on && s.tabIconOn]}>
+            <View style={[s.tabIcon, many && s.tabIconSmall, on && s.tabIconOn]}>
               <Icon name={t.icon} size={21} color={on ? colors.greenDark : colors.soft} />
               {t.dot ? <View style={s.dot} /> : null}
             </View>
-            <Text style={[s.tabLabel, on && s.tabLabelOn]}>{t.label}</Text>
+            <Text numberOfLines={1} style={[s.tabLabel, many && s.tabLabelSmall, on && s.tabLabelOn]}>{t.label}</Text>
           </Pressable>
         );
       })}
@@ -149,6 +207,18 @@ const s = StyleSheet.create({
   iconButton: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   field: { gap: 6 },
   input: { minHeight: 52, borderWidth: 1.5, borderColor: colors.line, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontFamily: fonts.body, fontSize: 17, color: colors.ink, backgroundColor: colors.white },
+  inputWithIcon: { paddingRight: 56 },
+  inputIcon: { position: 'absolute', right: 4, top: 0, bottom: 0, justifyContent: 'center' },
+  searchBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: colors.line, borderRadius: 26, paddingLeft: 16, minHeight: 52, backgroundColor: colors.white },
+  search: { flex: 1, minWidth: 0, minHeight: 48, paddingHorizontal: 10, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
+  chipRow: { flexGrow: 0, marginHorizontal: -14 },
+  chips: { gap: 10, paddingHorizontal: 14 },
+  chip: { minHeight: 44, paddingHorizontal: 18, borderRadius: 22, borderWidth: 1.5, borderColor: colors.line, justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.greenDark, borderColor: colors.greenDark },
+  chipText: { fontFamily: fonts.strong, fontSize: 15, color: colors.soft },
+  chipTextOn: { color: colors.white },
+  tag: { borderRadius: 8, paddingHorizontal: 9, paddingVertical: 3 },
+  tagText: { fontFamily: fonts.strong, fontSize: 13, lineHeight: 18 },
   inputError: { borderColor: colors.danger },
   fieldError: { fontSize: 14, lineHeight: 20, color: colors.danger },
   note: { backgroundColor: colors.dangerBg, borderRadius: 12, padding: 14, gap: 8 },
@@ -169,9 +239,12 @@ const s = StyleSheet.create({
   loginForm: { padding: 24, gap: 18 },
   tabs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.white, paddingTop: 8 },
   tab: { flex: 1, alignItems: 'center', gap: 3, minHeight: 50 },
-  tabIcon: { paddingHorizontal: 18, paddingVertical: 4, borderRadius: 16 },
+  // The white background keeps the corners round when the green one replaces it.
+  tabIcon: { paddingHorizontal: 18, paddingVertical: 4, borderRadius: 16, backgroundColor: colors.white },
+  tabIconSmall: { paddingHorizontal: 13 },
   tabIconOn: { backgroundColor: colors.pale },
   tabLabel: { fontFamily: fonts.strong, fontSize: 13, lineHeight: 18, color: colors.soft },
+  tabLabelSmall: { fontSize: 12, lineHeight: 17 },
   tabLabelOn: { color: colors.greenDark },
   dot: { position: 'absolute', top: 2, right: 12, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.white },
 });
