@@ -7,6 +7,7 @@ import {
   getFarmerProfileByMobile,
   upsertFarmerProfile,
   updateUserNameWhatsapp,
+  listFarmers,
 } from '../models/userModel.js';
 
 /* ------------------------------------------------------------------ */
@@ -42,6 +43,25 @@ export async function getProfileAdmin(req, res) {
   } catch (e) {
     console.error('profile/admin error:', e);
     res.status(500).json({ ok: false, message: 'Failed to load farmer profile' });
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  GET /api/admin/farmers?show=&q=&page=&limit=  (ADMIN)               */
+/* ------------------------------------------------------------------ */
+export async function getFarmers(req, res) {
+  try {
+    const { show, q } = req.query;
+    const result = await listFarmers({
+      page: Math.max(1, parseInt(req.query.page, 10) || 1),
+      limit: Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 50)),
+      show: typeof show === 'string' ? show : undefined,
+      q: typeof q === 'string' ? q.trim().slice(0, 100) : '',
+    });
+    return res.json({ ok: true, ...result });
+  } catch (e) {
+    console.error('admin/farmers error:', e);
+    res.status(500).json({ ok: false, message: 'Could not load the farmers' });
   }
 }
 

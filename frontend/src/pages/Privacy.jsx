@@ -60,7 +60,7 @@ export default function Privacy() {
           <li><b>Identity & Contact:</b> name, mobile number, email, billing/shipping address.</li>
           <li><b>Order & Transaction:</b> items ordered, amounts, payment status, method (we never store full card numbers or UPI PINs).</li>
           <li><b>Device & Usage:</b> IP address, browser, pages visited, time spent, and interactions (via logs/cookies).</li>
-          <li><b>Support:</b> photos/videos you share for damage/defect claims.</li>
+          <li><b>Support:</b> messages, photos, videos and voice messages you send us in the chat, and photos/videos you share for damage/defect claims.</li>
         </ul>
 
         <h2>2. How We Use Your Information</h2>

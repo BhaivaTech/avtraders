@@ -6,6 +6,7 @@ describe('chat camera uploads', () => {
     ['image/jpeg', '.jpg'],
     ['video/mp4', '.mp4'],
     ['video/webm', '.webm'],
+    ['audio/mp4', '.m4a'],
   ])('accepts %s with a server-selected extension', (mimetype, extension) => {
     const file = { mimetype, originalname: 'untrusted.exe' };
     chatUpload.fileFilter({}, file, (error, allowed) => {

@@ -8,6 +8,7 @@ import {
   listAdminUsers, createAdminUser, updateAdminUser, deactivateAdminUser, reactivateAdminUser,
   changeMyPassword,
 } from '../controllers/adminController.js';
+import { getFarmers } from '../controllers/farmerController.js';
 import { adminAnalytics } from '../controllers/analyticsController.js';
 import { listAuthAudit, listDealerAudit } from '../controllers/auditController.js';
 import { adminGetAllOrders, adminUpdateOrderStatus } from '../controllers/dealer/orders.js';
@@ -44,6 +45,7 @@ router.get('/me', me);
 router.post('/logout', logout);
 
 // ── Farmer management ─────────────────────────────────────────────────
+router.get('/farmers', ensureAdminSession, requirePermission('users'), getFarmers);
 router.patch('/farmers/:id/block', ensureAdminSession, requirePermission('users'), blockFarmer);
 
 // ── Payment history ───────────────────────────────────────────────────

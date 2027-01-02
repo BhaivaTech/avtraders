@@ -172,13 +172,3 @@ export async function listBuyers({ page = 1, limit = 50, status = 'paid', downlo
     bought: Number(counts.bought), downloaded: Number(counts.downloaded),
   };
 }
-
-/** One row per farmer who paid for an ebook: how many they bought and how many they never opened. */
-export async function summariseBuyers() {
-  const [rows] = await pool.query(
-    `SELECT u.id AS user_id, u.name, u.mobile, u.blocked, COUNT(*) AS bought, SUM(o.download_count = 0) AS not_downloaded
-     FROM ebook_orders o JOIN users u ON u.id = o.user_id
-     WHERE o.status = 'paid' GROUP BY u.id, u.name, u.mobile, u.blocked`
-  );
-  return rows.map((r) => ({ ...r, bought: Number(r.bought), not_downloaded: Number(r.not_downloaded) }));
-}

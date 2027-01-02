@@ -2286,6 +2286,10 @@ textarea.input::placeholder {
 /* ── small shared pieces ── */
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .stack-table td > small { display: block; margin-top: 4px; font-size: 12px; }
+.farmer-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+[data-admin-page="users"] td[data-label="Joined"] { white-space: nowrap; }
+[data-admin-page="users"] .cell-actions .btn + .btn { margin-left: 6px; }
+[data-admin-page="users"] .chip-row { margin-bottom: 16px; }
 .user-ebooks { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
 .user-ebook { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .user-ebook small { display: block; }

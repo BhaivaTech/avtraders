@@ -343,7 +343,7 @@ export default function AdminDashboard() {
         <QuickLink to="/admin/quotations"  label="Quotations"  icon="📄" delay={40} />
         <QuickLink to="/admin/payments"    label="Payments"    icon="₹" delay={80} />
         <QuickLink to="/admin/tracking"    label="Tracking"    icon="🚚" delay={120} />
-        <QuickLink to="/admin/users"       label="Users"       icon="👥" delay={160} />
+        <QuickLink to="/admin/users"       label="Farmers"     icon="👥" delay={160} />
         <QuickLink to="/admin/announcements" label="Announcements" icon="📢" delay={200} />
         <QuickLink to="/admin/analytics"   label="Analytics"   icon="📊" delay={240} />
         <QuickLink to="/admin/settings"    label="Settings"    icon="⚙️" delay={280} />

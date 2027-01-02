@@ -1,78 +1,98 @@
 // src/pages/admin/AdminUsers.jsx
-// User management page for farmers & dealers.
+// Farmers: everyone who ever logged in, with their details, ebook payments and block button.
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../../lib/api.js';
+import { rupees } from '../../lib/ebooks.js';
 import toast from '../../lib/toast.js';
 import { useAdminAuth } from '../../contexts/AdminAuthContext.jsx';
 
-const SHOW = { all: 'All', bought: 'Bought an ebook', waiting: 'Not downloaded yet' };
+const PAGE_SIZE = 50;
+const SHOW = {
+  all: 'All',
+  pending: 'Payment not finished',
+  failed: 'Payment failed',
+  bought: 'Bought an ebook',
+  not_downloaded: 'Not downloaded yet',
+  no_order: 'Only logged in',
+  blocked: 'Blocked',
+};
 const day = (v) => new Date(v).toLocaleDateString('en-IN', { dateStyle: 'medium' });
+const place = (f) => [f.village, f.taluk, f.district].filter(Boolean).join(', ');
 
-/** How many ebooks a farmer bought, and whether any is still not downloaded. */
-function EbookBadge({ user }) {
-  if (!user.bought) return <span className="muted">None</span>;
+/** What happened with this farmer's ebooks, counted once per ebook. */
+function EbookBadges({ farmer: f }) {
+  if (!f.bought && !f.pending && !f.failed) return <span className="muted">No order yet</span>;
   return (
-    <span className={`badge ${user.not_downloaded ? 'warn' : 'success'}`}>
-      {user.bought} bought · {!user.not_downloaded ? 'downloaded' : user.not_downloaded === user.bought ? 'not downloaded' : `${user.not_downloaded} not downloaded`}
+    <span className="farmer-badges">
+      {f.pending > 0 && <span className="badge warn">{f.pending} payment not finished</span>}
+      {f.failed > 0 && <span className="badge danger">{f.failed} payment failed</span>}
+      {f.bought > 0 && (
+        <span className={`badge ${f.not_downloaded ? 'warn' : 'success'}`}>
+          {f.bought} bought · {!f.not_downloaded ? 'downloaded' : f.not_downloaded === f.bought ? 'not downloaded' : `${f.not_downloaded} not downloaded`}
+        </span>
+      )}
     </span>
   );
 }
 
-/** Each ebook this farmer paid for, inside the details window. */
-function UserEbooks({ mobile }) {
+function orderBadge(o) {
+  if (o.status === 'pending') return ['warn', 'Payment not finished'];
+  if (o.status === 'failed') return ['danger', 'Payment failed'];
+  return o.download_count ? ['success', 'Paid, downloaded'] : ['warn', 'Paid, not downloaded'];
+}
+
+/** Every ebook this farmer tried to buy, inside the details window. */
+function FarmerEbooks({ mobile }) {
   const [orders, setOrders] = useState(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    api.get('/ebooks/admin/buyers', { params: { status: 'paid', q: mobile, limit: 50 } })
+    api.get('/ebooks/admin/buyers', { params: { status: 'all', q: mobile, limit: 50 } })
       .then((r) => { if (!cancelled) setOrders(r.data.rows); })
       .catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
   }, [mobile]);
   return (
     <div className="user-ebooks">
-      <strong>Ebooks bought</strong>
-      {failed ? <p className="muted">Could not load the ebooks.</p> : !orders ? <p className="muted">Loading…</p> : orders.map((o) => (
-        <div key={o.id} className="user-ebook">
-          <span>{o.crop} – {o.title}<small className="muted">Bought {day(o.paid_at || o.created_at)}</small></span>
-          {o.download_count
-            ? <span className="badge success">Downloaded</span>
-            : <span className="badge warn">Not downloaded</span>}
-        </div>
-      ))}
+      <strong>Ebook orders</strong>
+      {failed ? <p className="muted">Could not load the ebooks.</p> : !orders ? <p className="muted">Loading…</p> : orders.map((o) => {
+        const [tone, label] = orderBadge(o);
+        return (
+          <div key={o.id} className="user-ebook">
+            <span>{o.crop} – {o.title}<small className="muted">{rupees(o.amount)} · {day(o.paid_at || o.created_at)}</small></span>
+            <span className={`badge ${tone}`}>{label}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-/* ── user detail modal ── */
-function UserModal({ user, onClose }) {
+/* ── farmer detail modal ── */
+function FarmerModal({ farmer, onClose }) {
   const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user?.mobile) return;
     let cancelled = false;
-    async function load() {
-      try {
-        setLoading(true);
-        const res = await api.get('/farmers/profile/admin', { params: { mobile: user.mobile }, withCredentials: true });
-        if (!cancelled) setProfile(res.data?.profile || null);
-      } catch { /* ignore */ } finally { if (!cancelled) setLoading(false); }
-    }
-    load();
+    api.get('/farmers/profile/admin', { params: { mobile: farmer.mobile } })
+      .then((r) => { if (!cancelled) setProfile(r.data?.profile || null); })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [user]);
+  }, [farmer.mobile]);
 
   const p = profile || {};
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-body" onClick={(e)=>e.stopPropagation()}>
         <button className="modal-close" onClick={onClose} aria-label="Close">×</button>
-        <h3 style={{ margin:'0 0 16px', fontSize:16, fontWeight:700, color:'var(--ink)' }}>👤 {p.full_name || user.name || 'Farmer'}</h3>
+        <h3 style={{ margin:'0 0 16px', fontSize:16, fontWeight:700, color:'var(--ink)' }}>👤 {farmer.name || 'Farmer'}</h3>
         {loading ? <div style={{ color:'var(--muted)' }}>Loading profile…</div> : (
           <div style={{ display:'grid', gap:10, fontSize:14, color:'var(--ink-soft)' }}>
-            <div><strong>Mobile:</strong> {p.mobile || user.mobile}</div>
+            <div><strong>Mobile:</strong> <a href={`tel:+91${farmer.mobile}`}>{farmer.mobile}</a></div>
             {p.whatsapp && <div><strong>WhatsApp:</strong> {p.whatsapp}</div>}
             {p.village && <div><strong>Village:</strong> {p.village}</div>}
             {p.taluk && <div><strong>Taluk:</strong> {p.taluk}</div>}
@@ -80,8 +100,10 @@ function UserModal({ user, onClose }) {
             {p.pincode && <div><strong>Pincode:</strong> {p.pincode}</div>}
             {p.land_size && <div><strong>Land Size:</strong> {p.land_size}</div>}
             {p.crops_text && <div><strong>Crops:</strong> {p.crops_text}</div>}
-            <div><strong>Status:</strong> {(p.blocked ?? user.blocked) ? <span className="badge danger">Blocked</span> : <span className="badge success">Active</span>}</div>
-            {user.bought > 0 && <UserEbooks mobile={user.mobile} />}
+            {!p.village && <div className="muted">This farmer has not filled in their details yet.</div>}
+            <div><strong>Joined:</strong> {day(farmer.joined_at)}</div>
+            <div><strong>Status:</strong> {farmer.blocked ? <span className="badge danger">Blocked</span> : <span className="badge success">Active</span>}</div>
+            {farmer.bought + farmer.pending + farmer.failed > 0 && <FarmerEbooks mobile={farmer.mobile} />}
           </div>
         )}
       </div>
@@ -91,146 +113,82 @@ function UserModal({ user, onClose }) {
 
 /* ── page ── */
 export default function AdminUsers() {
+  const navigate = useNavigate();
   const { hasPermission } = useAdminAuth();
-  const seesSales = hasPermission('payments');
-  const [chats, setChats] = useState([]);
-  const [buyers, setBuyers] = useState([]);
-  const [show, setShow] = useState('all');
-  const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState('');
-  const [modalUser, setModalUser] = useState(null);
-  const [blockingMobile, setBlockingMobile] = useState(null);
+  const [filters, setFilters] = useState({ show: 'all', q: '', page: 1 });
+  const [search, setSearch] = useState('');
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [opened, setOpened] = useState(null);
+  const [blocking, setBlocking] = useState(null);
 
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        setLoading(true);
-        const res = await api.get('/chat/all?limit=200', { withCredentials: true });
-        if (!cancelled) setChats(res.data || []);
-      } catch (err) { console.error('Users load error', err); }
-      finally { if (!cancelled) setLoading(false); }
-    }
-    load();
-    return () => { cancelled = true; };
-  }, []);
+    const q = search.trim();
+    const t = setTimeout(() => setFilters((f) => (f.q === q ? f : { ...f, q, page: 1 })), 350);
+    return () => clearTimeout(t);
+  }, [search]);
 
   useEffect(() => {
-    if (!seesSales) return undefined;
-    let cancelled = false;
-    api.get('/ebooks/admin/buyers/summary')
-      .then((r) => { if (!cancelled) setBuyers(r.data.buyers); })
-      .catch(() => { if (!cancelled) toast.error('Could not load ebook buyers.'); });
-    return () => { cancelled = true; };
-  }, [seesSales]);
+    let current = true;
+    setError('');
+    api.get('/admin/farmers', { params: { ...filters, limit: PAGE_SIZE } })
+      .then((r) => { if (current) setData(r.data); })
+      .catch((err) => { if (current) setError(err?.response?.data?.message || 'Could not load the farmers.'); });
+    return () => { current = false; };
+  }, [filters]);
 
-  const users = useMemo(() => {
-    const map = new Map();
-    chats.forEach((c) => {
-      const key = c.mobile || c.id;
-      if (!map.has(key)) {
-        map.set(key, { mobile: c.mobile, name: c.name, chats: 0, unread_total: 0, blocked: false, user_id: c.user_id || null });
-      }
-      const u = map.get(key);
-      u.chats += 1;
-      u.unread_total += Number(c.unread_count || 0);
-      if (c.blocked != null) u.blocked = !!c.blocked;
-    });
-    // Buyers who never wrote in the chat are farmers too, so they are added here.
-    buyers.forEach((b) => {
-      if (!map.has(b.mobile)) map.set(b.mobile, { mobile: b.mobile, name: b.name, chats: 0, unread_total: 0, blocked: !!b.blocked, user_id: b.user_id });
-      Object.assign(map.get(b.mobile), { bought: b.bought, not_downloaded: b.not_downloaded });
-    });
-    return Array.from(map.values()).sort((a, b) => b.chats - a.chats);
-  }, [chats, buyers]);
-
-  const filtered = useMemo(() => {
-    const listed = show === 'all' ? users : users.filter((u) => (show === 'bought' ? u.bought : u.not_downloaded) > 0);
-    if (!query.trim()) return listed;
-    const q = query.trim().toLowerCase();
-    return listed.filter((u) => (u.name || '').toLowerCase().includes(q) || (u.mobile || '').includes(q));
-  }, [users, query, show]);
-
-  async function toggleBlock(user) {
-    if (blockingMobile) return;
-    setBlockingMobile(user.mobile);
+  async function toggleBlock(farmer) {
+    if (blocking) return;
+    setBlocking(farmer.id);
     try {
-      let uid = user.user_id;
-      if (!uid) {
-        const exists = await api.get(`/auth/exists/${user.mobile}`, { withCredentials: true });
-        uid = exists.data?.user?.id;
-      }
-      if (!uid) { toast.error('Could not find user ID'); return; }
-      const newBlocked = !user.blocked;
-      await api.patch(`/admin/farmers/${uid}/block`, { blocked: newBlocked }, { withCredentials: true });
-      const mark = (rows) => rows.map((r) => (r.mobile === user.mobile ? { ...r, blocked: newBlocked } : r));
-      setChats(mark);
-      setBuyers(mark);
-      toast.success(newBlocked ? 'User blocked' : 'User unblocked');
+      const blocked = !farmer.blocked;
+      await api.patch(`/admin/farmers/${farmer.id}/block`, { blocked });
+      setData((d) => ({
+        ...d,
+        rows: d.rows.map((r) => (r.id === farmer.id ? { ...r, blocked } : r)),
+        counts: { ...d.counts, blocked: d.counts.blocked + (blocked ? 1 : -1) },
+      }));
+      toast.success(blocked ? 'Farmer blocked' : 'Farmer unblocked');
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Failed to update');
     } finally {
-      setBlockingMobile(null);
+      setBlocking(null);
     }
   }
 
-  const totalBlocked = users.filter((u) => u.blocked).length;
+  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
+  const turn = (by) => setFilters((f) => ({ ...f, page: f.page + by }));
 
   return (
     <div className="admin-page" data-admin-page="users">
       <div className="admin-page-head">
-        <h1>User Management</h1>
-        <p className="muted">See farmers, {seesSales ? 'the ebooks they bought, ' : ''}and block or unblock them.</p>
-      </div>
-
-      <div className="stat-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(200px, 45%), 1fr))', marginBottom: 20 }}>
-        <div className="stat-card tone-neutral">
-          <div className="label">Total Users</div>
-          <div className="value">{users.length}</div>
-        </div>
-        <div className="stat-card tone-danger">
-          <div className="label">Blocked</div>
-          <div className="value">{totalBlocked}</div>
-        </div>
-        {seesSales && (
-          <>
-            <div className="stat-card tone-success">
-              <div className="label">Bought an ebook</div>
-              <div className="value">{buyers.length}</div>
-            </div>
-            <div className="stat-card tone-warning">
-              <div className="label">Not downloaded yet</div>
-              <div className="value">{buyers.filter((b) => b.not_downloaded > 0).length}</div>
-            </div>
-          </>
-        )}
+        <h1>Farmers</h1>
+        <p className="muted">Everyone who logged in on the website or the app, even if they never wrote or their payment did not go through.</p>
       </div>
 
       <div className="search" style={{ maxWidth: 360, marginBottom: 16 }}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search name or mobile…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Search farmers"
+          placeholder="Name, mobile or village"
         />
       </div>
 
-      {seesSales && (
-        <div className="chip-row" role="group" aria-label="Show">
-          {Object.entries(SHOW).map(([value, label]) => (
-            <button type="button" key={value} className={`chip ${show === value ? 'active' : ''}`}
-              aria-pressed={show === value} onClick={() => setShow(value)}>{label}</button>
-          ))}
-        </div>
-      )}
+      <div className="chip-row" role="group" aria-label="Show">
+        {Object.entries(SHOW).map(([value, label]) => (
+          <button type="button" key={value} className={`chip ${filters.show === value ? 'active' : ''}`}
+            aria-pressed={filters.show === value} onClick={() => setFilters((f) => ({ ...f, show: value, page: 1 }))}>
+            {label}{data && ` (${data.counts[value]})`}
+          </button>
+        ))}
+      </div>
 
-      {loading ? (
-        <div className="loading">Loading users…</div>
-      ) : filtered.length === 0 ? (
-        <div className="admin-empty">
-          <div className="title">{query.trim() ? 'No matches' : show === 'waiting' ? 'Every buyer has downloaded their ebook' : 'No users'}</div>
-          {query.trim() && <p>No users match your search.</p>}
-        </div>
+      {error ? <p role="alert">{error}</p> : !data ? (
+        <div className="loading">Loading farmers…</div>
+      ) : data.rows.length === 0 ? (
+        <div className="admin-empty"><div className="title">No farmers found</div></div>
       ) : (
         <div className="table-responsive">
           <table className="admin-table stack-table">
@@ -238,39 +196,34 @@ export default function AdminUsers() {
               <tr>
                 <th>Name</th>
                 <th>Mobile</th>
-                <th>Chats</th>
-                <th>Unread</th>
-                {seesSales && <th>Ebooks</th>}
+                <th>Place</th>
+                <th>Joined</th>
+                <th>Ebooks</th>
                 <th className="cell-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((u) => (
-                <tr key={u.mobile}>
+              {data.rows.map((f) => (
+                <tr key={f.id}>
                   <td>
-                    <strong>{u.name || '—'}</strong>
-                    {u.blocked && <span className="badge danger" style={{ marginLeft: 8 }}>Blocked</span>}
+                    <strong>{f.name || 'No name yet'}</strong>
+                    {f.blocked && <span className="badge danger" style={{ marginLeft: 8 }}>Blocked</span>}
                   </td>
-                  <td data-label="Mobile">{u.mobile || '—'}</td>
-                  <td data-label="Chats">{u.chats} chat{u.chats !== 1 ? 's' : ''}</td>
-                  <td data-label="Unread">
-                    {u.unread_total > 0 ? (
-                      <span className="badge danger">{u.unread_total}</span>
-                    ) : (
-                      <span className="muted">0</span>
-                    )}
-                  </td>
-                  {seesSales && <td data-label="Ebooks" className="wide"><EbookBadge user={u} /></td>}
+                  <td data-label="Mobile"><a href={`tel:+91${f.mobile}`}>{f.mobile}</a></td>
+                  <td data-label="Place" className="wide">{place(f) || <span className="muted">Not filled in</span>}</td>
+                  <td data-label="Joined">{day(f.joined_at)}</td>
+                  <td data-label="Ebooks" className="wide"><EbookBadges farmer={f} /></td>
                   <td className="cell-actions wide">
-                    <button className="btn ghost tiny" onClick={() => setModalUser(u)}>
-                      View
-                    </button>
+                    <button className="btn ghost tiny" onClick={() => setOpened(f)}>View</button>
+                    {f.chat_id && hasPermission('chats') && (
+                      <button className="btn ghost tiny" onClick={() => navigate('/admin/inbox', { state: { chat: { id: f.chat_id, user_id: f.id, mobile: f.mobile, name: f.name, blocked: f.blocked } } })}>Chat</button>
+                    )}
                     <button
-                      className={`btn tiny ${u.blocked ? 'success' : 'danger'}`}
-                      onClick={() => toggleBlock(u)}
-                      disabled={blockingMobile === u.mobile}
+                      className={`btn tiny ${f.blocked ? 'success' : 'danger'}`}
+                      onClick={() => toggleBlock(f)}
+                      disabled={blocking === f.id}
                     >
-                      {blockingMobile === u.mobile ? '…' : (u.blocked ? 'Unblock' : 'Block')}
+                      {blocking === f.id ? '…' : (f.blocked ? 'Unblock' : 'Block')}
                     </button>
                   </td>
                 </tr>
@@ -280,7 +233,15 @@ export default function AdminUsers() {
         </div>
       )}
 
-      {modalUser && <UserModal user={modalUser} onClose={() => setModalUser(null)} />}
+      {pages > 1 && !error && (
+        <div className="chip-row" style={{ alignItems: 'center', marginTop: 16 }}>
+          <button className="btn ghost" disabled={filters.page <= 1} onClick={() => turn(-1)}>Previous</button>
+          <span>Page {filters.page} of {pages}</span>
+          <button className="btn ghost" disabled={filters.page >= pages} onClick={() => turn(1)}>Next</button>
+        </div>
+      )}
+
+      {opened && <FarmerModal farmer={opened} onClose={() => setOpened(null)} />}
     </div>
   );
 }

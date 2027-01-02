@@ -51,7 +51,7 @@ const NAV_ITEMS = [
   { to: '/admin/payments',   label: 'Payments',   icon: icons.payments,   permission: 'payments' },
   { to: '/admin/ebooks',     label: 'Ebooks',     icon: icons.ebooks,     permission: 'payments' },
   { to: '/admin/tracking',   label: 'Tracking',   icon: icons.tracking,   permission: 'chats' },
-  { to: '/admin/users',      label: 'Users',      icon: icons.users,      permission: 'users' },
+  { to: '/admin/users',      label: 'Farmers',    icon: icons.users,      permission: 'users' },
   { to: '/admin/dealers', label: 'Dealer Portal', icon: icons.users, permission: 'dealers' },
   { to: '/admin/products', label: 'Products', icon: icons.quotations, permission: null, superadminOnly: true },
   { to: '/admin/announcements', label: 'Announcements', icon: icons.announcements, permission: 'announcements' },

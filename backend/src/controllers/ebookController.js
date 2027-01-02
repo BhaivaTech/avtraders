@@ -254,6 +254,3 @@ export async function adminBuyers(req, res) {
   res.json({ ok: true, ...result });
 }
 
-export async function adminBuyerSummary(req, res) {
-  res.json({ ok: true, buyers: await ebooks.summariseBuyers() });
-}

@@ -22,6 +22,7 @@ const CHAT_ALLOWED_MIME = new Map([
   ['audio/ogg',        '.ogg'],
   ['audio/webm',       '.webm'],
   ['audio/wav',        '.wav'],
+  ['audio/mp4',        '.m4a'], // voice messages from the phone apps
   ['application/pdf',  '.pdf'],
 ]);
 
